@@ -57,6 +57,7 @@ public class EditAssetForm : Form{
         systemNameTextBox.Location = new Point(40, 245);
         systemNameTextBox.Size = new Size(500,35);
         systemNameTextBox.Font = new Font("Segoe UI", 11);
+        systemNameTextBox.ReadOnly = true;
         Controls.Add(systemNameTextBox);
         Label modelLabel = new Label();
         modelLabel.Text = "Model: ";
@@ -69,6 +70,7 @@ public class EditAssetForm : Form{
         modelTextBox.Location = new Point(40, 335);
         modelTextBox.Size = new Size(500,35);
         modelTextBox.Font = new Font("Segoe UI", 11);
+        modelTextBox.ReadOnly = true;
         Controls.Add(modelTextBox);
         Label manufacturerLabel = new Label();
         manufacturerLabel.Text = "Manufacturer: ";
@@ -81,6 +83,7 @@ public class EditAssetForm : Form{
         manufacturerTextBox.Location = new Point(40, 425);
         manufacturerTextBox.Size = new Size(500,35);
         manufacturerTextBox.Font = new Font("Segoe UI", 11);
+        manufacturerTextBox.ReadOnly = true;
         Controls.Add(manufacturerTextBox);
         Label typeLabel = new Label();
         typeLabel.Text = "Asset Type: ";
@@ -93,6 +96,7 @@ public class EditAssetForm : Form{
         typeTextBox.Location = new Point(40, 515);
         typeTextBox.Size = new Size(500,35);
         typeTextBox.Font = new Font("Segoe UI", 11);
+        typeTextBox.ReadOnly = true;
         Controls.Add(typeTextBox);
         Label ipAddressLabel = new Label();
         ipAddressLabel.Text = "IP Address: ";
@@ -105,6 +109,7 @@ public class EditAssetForm : Form{
         ipAddressTextBox.Location = new Point(40, 605);
         ipAddressTextBox.Size = new Size(500,35);
         ipAddressTextBox.Font = new Font("Segoe UI", 11);
+        ipAddressTextBox.ReadOnly = true;
         Controls.Add(ipAddressTextBox);
         Label purchaseDateLabel = new Label();
         purchaseDateLabel.Text = "Purchase Date: ";
