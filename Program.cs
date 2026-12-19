@@ -1,3 +1,4 @@
+using ScottishGlenApp.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
 using ScottishGlenApp.Data;
@@ -22,7 +23,8 @@ static class Program
         var optionsBuilder = new DbContextOptionsBuilder<ScottishGlenDbContext>();
         optionsBuilder.UseSqlServer(connectionString);
         using var dbContext = new ScottishGlenDbContext(optionsBuilder.Options);
-        Application.Run(new DashboardForm(dbContext));
+        IAssetService assetService = new AssetService(dbContext);
+        Application.Run(new DashboardForm(dbContext, assetService));
        
     }    
 }

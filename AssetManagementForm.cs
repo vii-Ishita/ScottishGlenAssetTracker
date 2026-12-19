@@ -7,9 +7,10 @@ using ScottishGlenApp;
 
 public class AssetManagementForm : Form{
     private readonly ScottishGlenDbContext _dbContext;
-    public AssetManagementForm(ScottishGlenDbContext dbContext)
-    {
+    private readonly IAssetService _assetService;
+    public AssetManagementForm(ScottishGlenDbContext dbContext, IAssetService assetService){
         _dbContext = dbContext;
+        _assetService = assetService;
         Text = "ScottishGlen - Asset Management";
         Size = new Size(1200, 750);
         StartPosition = FormStartPosition.CenterScreen;

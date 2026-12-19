@@ -3,8 +3,10 @@ using ScottishGlenApp.Services;
 namespace ScottishGlenApp;
 public partial class DashboardForm: Form{
     private readonly ScottishGlenDbContext _dbContext;
-    public DashboardForm(ScottishGlenDbContext dbContext){
+    private readonly IAssetService _assetService;
+    public DashboardForm(ScottishGlenDbContext dbContext, IAssetService assetService){
         _dbContext = dbContext;
+        _assetService = assetService;
         int totalAssets = _dbContext.Assets.Count();
         int totalEmployees = _dbContext.Employees.Count();
         int totalDepartments = _dbContext.Departments.Count();
@@ -261,7 +263,7 @@ public partial class DashboardForm: Form{
         Controls.Add(recentAssetsTable);
          AssetButton.Click += (sender, e)=>
         {
-            AssetManagementForm assetManagementForm = new AssetManagementForm(_dbContext);
+            AssetManagementForm assetManagementForm = new AssetManagementForm(_dbContext, _assetService);
             assetManagementForm.ShowDialog();
         };
         addNewAssetButton.Click += (sender, e) =>
