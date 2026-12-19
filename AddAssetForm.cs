@@ -1,6 +1,4 @@
-using System.Management;
-using System.Net;
-using System.Net.Sockets;
+using ScottishGlenApp.Services;
 using ScottishGlenApp.Data;
 using ScottishGlenApp.Models;
 namespace ScottishGlenApp;
@@ -8,10 +6,12 @@ namespace ScottishGlenApp;
 public partial class AddAssetForm : Form
 {
     private readonly ScottishGlenDbContext _dbContext;
-    public AddAssetForm(ScottishGlenDbContext dbContext)
+    private readonly IHardwareInfoProvider _hardwareInfoProvider;
+    public AddAssetForm(ScottishGlenDbContext dbContext, IHardwareInfoProvider hardwareInfoProvider)
     {
         InitializeComponent();
         _dbContext = dbContext;
+        _hardwareInfoProvider = hardwareInfoProvider;
         Text = "ScottishGlen - Add Asset";
         Size = new Size(750, 700);
         StartPosition = FormStartPosition.CenterScreen;
@@ -34,7 +34,7 @@ public partial class AddAssetForm : Form
         systemNameTextBox.Width=250;
         systemNameTextBox.ReadOnly=true;
         Controls.Add(systemNameTextBox);
-        systemNameTextBox.Text=Environment.MachineName;
+        systemNameTextBox.Text=_hardwareInfoProvider.GetSystemName();
         Label modelLabel=new Label();
         modelLabel.Text="Model: ";
         modelLabel.Location= new Point (30,70);
@@ -163,22 +163,9 @@ public partial class AddAssetForm : Form
         employeeComboBox.DisplayMember = "FullName";
         employeeComboBox.ValueMember = "employeeID";
         //Automatically retireve the computer's model, manufacturer and system type
-        ManagementObjectSearcher searcher= new ManagementObjectSearcher("SELECT Model, Manufacturer, SystemType FROM Win32_ComputerSystem");
-
-        var results = searcher.Get();
-        foreach(ManagementObject computer in results){
-            modelTextBox.Text = computer["Model"]?.ToString()??string.Empty;
-            manufacturerTextBox.Text = computer["Manufacturer"]?.ToString()??string.Empty;
-            typeTextBox.Text = computer["SystemType"]?.ToString()??string.Empty;
-        }
-        //Find the computer's IPv4 address
-        var ipAddresses=Dns.GetHostAddresses(Dns.GetHostName());
-        foreach (var ip in ipAddresses){
-            if(ip.AddressFamily==AddressFamily.InterNetwork){
-                ipAddressTextBox.Text=ip.ToString();
-                break;
-            }
-        }
-        
+       modelTextBox.Text = _hardwareInfoProvider.GetModel();
+       manufacturerTextBox.Text = _hardwareInfoProvider.GetManufacturer();
+       typeTextBox.Text = _hardwareInfoProvider.GetSystemType();
+       ipAddressTextBox.Text = _hardwareInfoProvider.GetIPAddress();
     }
 }

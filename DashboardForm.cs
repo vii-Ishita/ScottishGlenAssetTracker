@@ -1,4 +1,5 @@
 using ScottishGlenApp.Data;
+using ScottishGlenApp.Services;
 namespace ScottishGlenApp;
 public partial class DashboardForm: Form{
     private readonly ScottishGlenDbContext _dbContext;
@@ -265,7 +266,7 @@ public partial class DashboardForm: Form{
         };
         addNewAssetButton.Click += (sender, e) =>
         {
-            AddAssetForm addAssetForm = new AddAssetForm(_dbContext);
+            AddAssetForm addAssetForm = new AddAssetForm(_dbContext, new HardwareInfoProvider());
             addAssetForm.ShowDialog();
             totalAssetsNumber.Text = _dbContext.Assets.Count().ToString();
             assignedAssetsNumber.Text = _dbContext.Assets.Count(a=>a.employeeID !=0).ToString();

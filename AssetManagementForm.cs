@@ -1,4 +1,5 @@
 using System;
+using ScottishGlenApp.Services;
 using System.Drawing;
 using System.Windows.Forms;
 using ScottishGlenApp.Data;
@@ -43,7 +44,7 @@ public class AssetManagementForm : Form{
         addAssetCard.Controls.Add(addAssetDescription);
         EventHandler openAddAsset = (sender, e) =>
         {
-            using (AddAssetForm addAssetForm = new AddAssetForm(_dbContext)){
+            using (AddAssetForm addAssetForm = new AddAssetForm(_dbContext, new HardwareInfoProvider())){
                 addAssetForm.ShowDialog();
             }
         };
