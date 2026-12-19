@@ -1,4 +1,5 @@
 using ScottishGlenApp.Services;
+using Microsoft.EntityFrameworkCore;
 using ScottishGlenApp.Data;
 using ScottishGlenApp.Models;
 namespace ScottishGlenApp;
@@ -152,8 +153,15 @@ public partial class AddAssetForm : Form
                 _dbContext.Assets.Add(newAsset);
                 _dbContext.SaveChanges();
                 MessageBox.Show($"Asset saved successfully! Asset ID: {newAsset.assetID}");
-            } catch (Exception ex){
-                MessageBox.Show("Failed to save asset: "+ ex.Message);
+                this.Close();
+            } catch (DbUpdateException){
+                _dbContext.Entry(newAsset).State = EntityState.Detached;
+                MessageBox.Show(
+                    "Unable to save the asset. Please check your details and try again.",
+                    "Save Failed",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
             }
 
         };
