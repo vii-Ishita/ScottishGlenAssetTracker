@@ -7,15 +7,11 @@ public partial class DashboardForm: Form{
     public DashboardForm(ScottishGlenDbContext dbContext, IAssetService assetService){
         _dbContext = dbContext;
         _assetService = assetService;
-        int totalAssets = _dbContext.Assets.Count();
+        int totalAssets = _assetService.GetTotalAssetCount();
         int totalEmployees = _dbContext.Employees.Count();
         int totalDepartments = _dbContext.Departments.Count();
-        int assignedAssets = _dbContext.Assets.Count(a=> a.employeeID != 0);
-        var recentAssets = _dbContext.Assets
-            .OrderByDescending(a=>a.assetID)
-            .Take(5)
-            .ToList();
-
+        int assignedAssets = _assetService.GetAssignedAssetCount();
+        var recentAssets = _assetService.GetRecentAssets();
         Text = "ScottishGlen - Dashboard";
         Size = new Size(1500,850);
         BackColor = Color.FromArgb(245, 247, 250);
@@ -270,12 +266,11 @@ public partial class DashboardForm: Form{
         {
             AddAssetForm addAssetForm = new AddAssetForm(_assetService, new HardwareInfoProvider());
             addAssetForm.ShowDialog();
-            totalAssetsNumber.Text = _dbContext.Assets.Count().ToString();
-            assignedAssetsNumber.Text = _dbContext.Assets.Count(a=>a.employeeID !=0).ToString();
-            recentAssetsTable.DataSource = _dbContext.Assets
-                .OrderByDescending(a=>a.assetID)
-                .Take(5)
-                .ToList()
+            totalAssetsNumber.Text = _assetService
+                .GetTotalAssetCount().ToString();
+            assignedAssetsNumber.Text = _assetService
+                .GetAssignedAssetCount().ToString();
+            recentAssetsTable.DataSource = _assetService.GetRecentAssets()
                 .Select(a=>new
                 {
                     AssetID = a.assetID,

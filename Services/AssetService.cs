@@ -75,4 +75,17 @@ public class AssetService : IAssetService
             .AsNoTracking()
             .ToList();
     }
+    public int GetTotalAssetCount(){
+        return _dbContext.Assets.Count();
+    }
+    public int GetAssignedAssetCount(){
+        return _dbContext.Assets.Count(a=>a.employeeID !=0);
+    }
+    public List<Asset> GetRecentAssets(){
+        return _dbContext.Assets
+            .AsNoTracking()
+            .OrderByDescending(a=>a.assetID)
+            .Take(5)
+            .ToList();
+    }
 }

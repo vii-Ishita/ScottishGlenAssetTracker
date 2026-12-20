@@ -7,5 +7,8 @@ public interface IAssetService{
     void UpdateAsset(Asset asset);
     void DeleteAsset(int assetID);
     List<Employee> GetEmployeesForAssignment();
+    int GetTotalAssetCount();
+    int GetAssignedAssetCount();
+    List<Asset> GetRecentAssets();
 
 }
