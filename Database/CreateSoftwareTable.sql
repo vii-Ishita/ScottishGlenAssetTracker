@@ -1,0 +1,7 @@
+CREATE TABLE dbo.Software (
+softwareID INT IDENTITY(1,1) NOT NULL,
+softwareName NVARCHAR(150) NOT NULL,
+version NVARCHAR(100) NOT NULL,
+manufacturer NVARCHAR(100) NOT NULL,
+CONSTRAINT PK_Software PRIMARY KEY (softwareID)
+);
