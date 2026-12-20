@@ -1,14 +1,14 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using ScottishGlenApp.Data;
+using ScottishGlenApp.Services;
 namespace ScottishGlenApp;
 
 public class AssetsForm : Form{
-    private readonly ScottishGlenDbContext _dbContext;
-    public AssetsForm(ScottishGlenDbContext dbContext)
+    private readonly IAssetService _assetService;
+    public AssetsForm(IAssetService assetService)
     {
-        _dbContext = dbContext;
+        _assetService = assetService;
         Label assetsTitle = new Label();
         assetsTitle.Text = "Asset Management";
         assetsTitle.Font = new Font("Segoe UI", 22, FontStyle.Bold);
@@ -17,10 +17,10 @@ public class AssetsForm : Form{
         assetsTitle.AutoSize = true;
         Controls.Add(assetsTitle);
 
-        var allAssets = _dbContext.Assets
+        var allAssets = _assetService.GetAllAssets()
             .OrderBy(a => a.assetID)
             .ToList();
-        var allEmployees = _dbContext.Employees.ToList();
+        var allEmployees = _assetService.GetEmployeesForAssignment();
         DataGridView assetsTable = new DataGridView();
         assetsTable.Location = new Point(40, 270);
         assetsTable.Size = new Size(1500,850);

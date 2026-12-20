@@ -263,7 +263,7 @@ public partial class DashboardForm: Form{
         Controls.Add(recentAssetsTable);
          AssetButton.Click += (sender, e)=>
         {
-            AssetManagementForm assetManagementForm = new AssetManagementForm(_dbContext, _assetService);
+            AssetManagementForm assetManagementForm = new AssetManagementForm(_assetService);
             assetManagementForm.ShowDialog();
         };
         addNewAssetButton.Click += (sender, e) =>

@@ -1,14 +1,15 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using ScottishGlenApp.Data;
+using ScottishGlenApp.Services;
+using Microsoft.EntityFrameworkCore;
 using ScottishGlenApp;
 
 public class EditAssetForm : Form{
-    private readonly ScottishGlenDbContext _dbContext;
-    public EditAssetForm(ScottishGlenDbContext dbContext)
+    private readonly IAssetService _assetService;
+    public EditAssetForm(IAssetService assetService)
     {
-        _dbContext = dbContext;
+        _assetService = assetService;
         Text = "ScottishGlen - Edit Asset";
         Size = new Size(900, 700);
         AutoScroll = true;
@@ -35,7 +36,7 @@ public class EditAssetForm : Form{
         assetDropdown.Font = new Font("Segoe UI", 11);
         assetDropdown.DropDownStyle = ComboBoxStyle.DropDownList;
         Controls.Add(assetDropdown);
-        var assets = _dbContext.Assets
+        var assets = _assetService.GetAllAssets()
             .OrderBy(a=>a.assetID)
             .Select(a=>new
             {
@@ -153,7 +154,7 @@ public class EditAssetForm : Form{
         employeeDropdown.Font = new Font("Segoe UI", 11);
         employeeDropdown.DropDownStyle = ComboBoxStyle.DropDownList;
         Controls.Add(employeeDropdown);
-        var employees = _dbContext.Employees
+        var employees = _assetService.GetEmployeesForAssignment()
             .OrderBy(e => e.firstName)
             .Select(e=>new
             {
@@ -185,8 +186,7 @@ public class EditAssetForm : Form{
                 MessageBox.Show("System Name cannot be empty.");
                 return;
             }
-            var asset = _dbContext.Assets
-                .FirstOrDefault(a=>a.assetID == selectedAssetID);
+            var asset = _assetService.GetAssetById(selectedAssetID);
             if(asset == null){
                 MessageBox.Show("The selected asset could not be found");
                 return;
@@ -201,7 +201,7 @@ public class EditAssetForm : Form{
             if(employeeDropdown.SelectedValue is int employeeID){
                 asset.employeeID = employeeID;
             } try{
-                _dbContext.SaveChanges();
+                _assetService.UpdateAsset(asset);
                 MessageBox.Show(
                     "Asset updated successfully!",
                     "Success",
@@ -209,13 +209,20 @@ public class EditAssetForm : Form{
                     MessageBoxIcon.Information
                 );
             }
-            catch (Exception ex){
+            catch (DbUpdateException){
                 MessageBox.Show(
-                    "Unable to update asset: " + ex.Message,
-                    "Error",
+                    "Unable to update asset.Please check your details and try again. ",
+                    "Update Failed",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
 
+                );
+            } catch(InvalidOperationException){
+                MessageBox.Show(
+                    "The asset could not be updated. Please refresh and try again.",
+                    "Update Failed",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
                 );
             }
         };
@@ -223,8 +230,7 @@ public class EditAssetForm : Form{
         assetDropdown.SelectedIndexChanged += (sender, e) =>
         {
             if(assetDropdown.SelectedValue is int selectedAssetID){
-                var selectedAsset = _dbContext.Assets
-                    .FirstOrDefault(a=>a.assetID == selectedAssetID);
+                var selectedAsset = _assetService.GetAssetById(selectedAssetID);
                 if (selectedAsset != null){
                     systemNameTextBox.Text = selectedAsset.systemName;
                     modelTextBox.Text = selectedAsset.model ?? "";
@@ -242,8 +248,7 @@ public class EditAssetForm : Form{
             }
         };
         if (assetDropdown.SelectedValue is int initialAssetID){
-            var initialAsset = _dbContext.Assets
-                .FirstOrDefault(a=>a.assetID == initialAssetID);
+            var initialAsset = _assetService.GetAssetById(initialAssetID);
             if(initialAsset != null){
                 systemNameTextBox.Text = initialAsset.systemName;
                 modelTextBox.Text = initialAsset.model ?? "";

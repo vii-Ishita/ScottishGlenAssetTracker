@@ -1,14 +1,15 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
-using ScottishGlenApp.Data;
+using ScottishGlenApp.Services;
+using Microsoft.EntityFrameworkCore;
 using ScottishGlenApp;
 
 public class DeleteAssetForm : Form{
-    private readonly ScottishGlenDbContext _dbContext;
-    public DeleteAssetForm(ScottishGlenDbContext dbContext)
+    private readonly IAssetService _assetService;
+    public DeleteAssetForm(IAssetService assetService)
     {
-        _dbContext = dbContext;
+        _assetService = assetService;
         Text = "ScottishGlen - Delete Asset";
         Size = new Size(900, 700);
         StartPosition = FormStartPosition.CenterScreen;
@@ -33,7 +34,7 @@ public class DeleteAssetForm : Form{
         assetDropdown.Font = new Font("Segoe UI", 11);
         assetDropdown.DropDownStyle = ComboBoxStyle.DropDownList;
         Controls.Add(assetDropdown);
-        var assets = _dbContext.Assets
+        var assets = _assetService.GetAllAssets()
             .OrderBy(a=>a.assetID)
             .Select(a=>new
             {
@@ -61,8 +62,7 @@ public class DeleteAssetForm : Form{
                 MessageBox.Show("Please select an asset to delete.");
                 return;
             }
-            var asset = _dbContext.Assets
-                .FirstOrDefault(a=>a.assetID == selectedAssetID);
+            var asset = _assetService.GetAssetById(selectedAssetID);
             if(asset == null){
                 MessageBox.Show("The selected asset could not be found");
                 return;
@@ -78,8 +78,7 @@ public class DeleteAssetForm : Form{
                 return;
             }
              try{
-                _dbContext.Assets.Remove(asset);
-                _dbContext.SaveChanges();
+                _assetService.DeleteAsset(selectedAssetID);
                 MessageBox.Show(
                     "Asset deleted successfully!",
                     "Success",
@@ -89,13 +88,21 @@ public class DeleteAssetForm : Form{
                 DialogResult =DialogResult.OK;
                 Close();
             }
-            catch (Exception ex){
+            catch (DbUpdateException){
                 MessageBox.Show(
-                    "Unable to delete asset: " + ex.Message,
-                    "Error",
+                    "Unable to delete asset. Please check for linked records and try again ",
+                    "Deletion Failed",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
 
+                );
+            }
+            catch (InvalidOperationException){
+                MessageBox.Show(
+                    "The selected asset could not be deleted. Please refresh and try again.",
+                    "Deletion Failed",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning
                 );
             }
         };

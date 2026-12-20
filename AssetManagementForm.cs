@@ -2,14 +2,11 @@ using System;
 using ScottishGlenApp.Services;
 using System.Drawing;
 using System.Windows.Forms;
-using ScottishGlenApp.Data;
 using ScottishGlenApp;
 
 public class AssetManagementForm : Form{
-    private readonly ScottishGlenDbContext _dbContext;
     private readonly IAssetService _assetService;
-    public AssetManagementForm(ScottishGlenDbContext dbContext, IAssetService assetService){
-        _dbContext = dbContext;
+    public AssetManagementForm(IAssetService assetService){
         _assetService = assetService;
         Text = "ScottishGlen - Asset Management";
         Size = new Size(1200, 750);
@@ -75,7 +72,7 @@ public class AssetManagementForm : Form{
         viewAssetsCard.Controls.Add(viewAssetsDescription);
         EventHandler openViewAssets = (sender, e) =>
         {
-            using (AssetsForm assetsForm = new AssetsForm(_dbContext)){
+            using (AssetsForm assetsForm = new AssetsForm(_assetService)){
                 assetsForm.ShowDialog();
             }
         };
@@ -105,7 +102,7 @@ public class AssetManagementForm : Form{
         editAssetCard.Controls.Add(editAssetDescription);
         EventHandler openEditAsset = (sender, e)=>
         {
-            using (EditAssetForm editAssetForm = new EditAssetForm(_dbContext)){
+            using (EditAssetForm editAssetForm = new EditAssetForm(_assetService)){
                 editAssetForm.ShowDialog();
             }
         };
@@ -135,7 +132,7 @@ public class AssetManagementForm : Form{
         deleteAssetCard.Controls.Add(deleteAssetDescription);
         EventHandler openDeleteAsset = (sender, e)=>
         {
-            using (DeleteAssetForm deleteAssetForm = new DeleteAssetForm(_dbContext)){
+            using (DeleteAssetForm deleteAssetForm = new DeleteAssetForm(_assetService)){
                 deleteAssetForm.ShowDialog();
             }
         };
