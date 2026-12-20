@@ -268,7 +268,7 @@ public partial class DashboardForm: Form{
         };
         addNewAssetButton.Click += (sender, e) =>
         {
-            AddAssetForm addAssetForm = new AddAssetForm(_dbContext, new HardwareInfoProvider());
+            AddAssetForm addAssetForm = new AddAssetForm(_assetService, new HardwareInfoProvider());
             addAssetForm.ShowDialog();
             totalAssetsNumber.Text = _dbContext.Assets.Count().ToString();
             assignedAssetsNumber.Text = _dbContext.Assets.Count(a=>a.employeeID !=0).ToString();

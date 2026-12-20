@@ -70,4 +70,9 @@ public class AssetService : IAssetService
             throw;
         }
     }
+    public List<Employee> GetEmployeesForAssignment(){
+        return _dbContext.Employees
+            .AsNoTracking()
+            .ToList();
+    }
 }

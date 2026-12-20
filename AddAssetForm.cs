@@ -1,17 +1,16 @@
 using ScottishGlenApp.Services;
 using Microsoft.EntityFrameworkCore;
-using ScottishGlenApp.Data;
 using ScottishGlenApp.Models;
 namespace ScottishGlenApp;
 
 public partial class AddAssetForm : Form
 {
-    private readonly ScottishGlenDbContext _dbContext;
+    private readonly IAssetService _assetService;
     private readonly IHardwareInfoProvider _hardwareInfoProvider;
-    public AddAssetForm(ScottishGlenDbContext dbContext, IHardwareInfoProvider hardwareInfoProvider)
+    public AddAssetForm(IAssetService assetService, IHardwareInfoProvider hardwareInfoProvider)
     {
         InitializeComponent();
-        _dbContext = dbContext;
+        _assetService = assetService;
         _hardwareInfoProvider = hardwareInfoProvider;
         Text = "ScottishGlen - Add Asset";
         Size = new Size(750, 700);
@@ -150,12 +149,10 @@ public partial class AddAssetForm : Form
             newAsset.employeeID = selectedEmployeeID;
             //Save the asset to the database and display the result
             try{
-                _dbContext.Assets.Add(newAsset);
-                _dbContext.SaveChanges();
+                _assetService.AddAsset(newAsset);
                 MessageBox.Show($"Asset saved successfully! Asset ID: {newAsset.assetID}");
                 this.Close();
             } catch (DbUpdateException){
-                _dbContext.Entry(newAsset).State = EntityState.Detached;
                 MessageBox.Show(
                     "Unable to save the asset. Please check your details and try again.",
                     "Save Failed",
@@ -166,7 +163,7 @@ public partial class AddAssetForm : Form
 
         };
         //Load employees from the database into the assignment dropdown
-        var employees = _dbContext.Employees.ToList();
+        var employees = _assetService.GetEmployeesForAssignment();
         employeeComboBox.DataSource = employees;
         employeeComboBox.DisplayMember = "FullName";
         employeeComboBox.ValueMember = "employeeID";

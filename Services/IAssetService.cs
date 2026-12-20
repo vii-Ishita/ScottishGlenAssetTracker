@@ -6,4 +6,6 @@ public interface IAssetService{
     Asset? GetAssetById(int assetID);
     void UpdateAsset(Asset asset);
     void DeleteAsset(int assetID);
+    List<Employee> GetEmployeesForAssignment();
+
 }

@@ -45,7 +45,7 @@ public class AssetManagementForm : Form{
         addAssetCard.Controls.Add(addAssetDescription);
         EventHandler openAddAsset = (sender, e) =>
         {
-            using (AddAssetForm addAssetForm = new AddAssetForm(_dbContext, new HardwareInfoProvider())){
+            using (AddAssetForm addAssetForm = new AddAssetForm(_assetService, new HardwareInfoProvider())){
                 addAssetForm.ShowDialog();
             }
         };
