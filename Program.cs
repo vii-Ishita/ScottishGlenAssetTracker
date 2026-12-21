@@ -24,7 +24,9 @@ static class Program
         optionsBuilder.UseSqlServer(connectionString);
         using var dbContext = new ScottishGlenDbContext(optionsBuilder.Options);
         IAssetService assetService = new AssetService(dbContext);
-        Application.Run(new DashboardForm(dbContext, assetService));
+        ISoftwareService softwareService = new SoftwareService(dbContext);
+        //Application.Run(new DeleteSoftwareForm(softwareService));
+        Application.Run(new DashboardForm(dbContext, assetService, softwareService));
        
     }    
 }

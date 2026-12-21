@@ -11,7 +11,7 @@ public class DeleteSoftwareForm : Form{
     {
         _softwareService = softwareService;
         Text = "ScottishGlen - Delete Software";
-        ClientSize = new Size(750, 350);
+        ClientSize = new Size(750, 300);
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(245, 247, 250);
         FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -27,7 +27,7 @@ public class DeleteSoftwareForm : Form{
         selectSoftwareLabel.Text = "Select Software";
         selectSoftwareLabel.Font = new Font("Segoe UI", 10, FontStyle.Bold);
         selectSoftwareLabel.ForeColor = Color.FromArgb(25, 40, 65);
-        selectSoftwareLabel.Location = new Point(30, 110);
+        selectSoftwareLabel.Location = new Point(30, 117);
         selectSoftwareLabel.AutoSize = true;
         Controls.Add(selectSoftwareLabel);
         ComboBox softwareDropdown = new ComboBox();
@@ -54,7 +54,7 @@ public class DeleteSoftwareForm : Form{
         deleteButton.BackColor = Color.FromArgb(190,45,55);
         deleteButton.FlatStyle = FlatStyle.Flat;
         deleteButton.FlatAppearance.BorderSize = 0;
-        deleteButton.Location = new Point(220, 200);
+        deleteButton.Location = new Point(320, 185);
         deleteButton.Size = new Size(200, 50);
         deleteButton.Cursor = Cursors.Hand;
         Controls.Add(deleteButton);

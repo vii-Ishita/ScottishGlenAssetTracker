@@ -1,0 +1,92 @@
+using System;
+using ScottishGlenApp.Services;
+using System.Drawing;
+using System.Windows.Forms;
+namespace ScottishGlenApp;
+
+public class SoftwareManagementForm : Form{
+    private readonly ISoftwareService _softwareService;
+    public SoftwareManagementForm(ISoftwareService softwareService){
+        _softwareService = softwareService;
+        Text = "ScottishGlen - Software Management";
+        Size = new Size(1200, 750);
+        StartPosition = FormStartPosition.CenterScreen;
+        BackColor = Color.FromArgb(245, 247, 250);
+        Label title = new Label();
+        title.Text = "Software Management";
+        title.Font = new Font("Segoe UI", 24, FontStyle.Bold);
+        title.ForeColor = Color.FromArgb(25, 40, 65);
+        title.Location = new Point(50, 40);
+        title.AutoSize = true;
+        Controls.Add(title);
+        CreateNavigationCard(
+            "+ Add Software",
+            "Register new software using detected OS details",
+            50, 130,
+            (sender, e) =>{
+                using var form = new AddSoftwareForm(
+                    _softwareService, new SoftwareInfoProvider());
+                form.ShowDialog();
+            });
+        CreateNavigationCard(
+            "View All Software",
+            "Browse all registered software",
+            600, 130,
+            (sender, e) =>{
+                using var form = new SoftwareForm (_softwareService); 
+                form.ShowDialog();
+            });
+        CreateNavigationCard(
+            "Edit Software",
+            "Update existing software information",
+            50, 350,
+            (sender, e) =>{
+                using var form = new EditSoftwareForm(_softwareService);
+                form.ShowDialog();
+            });
+        CreateNavigationCard(
+            "Delete Software",
+            "Remove an existing software record",
+            600, 350,
+            (sender, e) =>{
+                using var form = new DeleteSoftwareForm(_softwareService);
+                form.ShowDialog();
+            });
+    }
+        
+        private void CreateNavigationCard(
+            string title,
+            string description,
+            int x,
+            int y,
+            EventHandler clickHandler)
+        {
+        Panel card = new Panel();
+        card.Location = new Point(x, y);
+        card.Size = new Size(500, 180);
+        card.BackColor = Color.White;
+        card.BorderStyle = BorderStyle.FixedSingle;
+        card.Cursor = Cursors.Hand;
+        Label cardTitle = new Label();
+        cardTitle.Text = title;
+        cardTitle.Font = new Font("Segoe UI", 18, FontStyle.Bold);
+        cardTitle.ForeColor = Color.FromArgb(25, 40, 65);
+        cardTitle.Location = new Point(25, 35);
+        cardTitle.AutoSize = true;
+        card.Controls.Add(cardTitle);
+        Label cardDescription = new Label();
+        cardDescription.Text = description;
+        cardDescription.Font = new Font("Segoe UI", 11);
+        cardDescription.ForeColor = Color.Gray;
+        cardDescription.Location = new Point(25, 85);
+        cardDescription.AutoSize = true;
+        card.Controls.Add(cardDescription);
+        card.Click += clickHandler;
+        cardTitle.Click += clickHandler;
+        cardDescription.Click += clickHandler;
+        Controls.Add(card);
+    }
+       
+    
+}
+

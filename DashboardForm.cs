@@ -4,9 +4,11 @@ namespace ScottishGlenApp;
 public partial class DashboardForm: Form{
     private readonly ScottishGlenDbContext _dbContext;
     private readonly IAssetService _assetService;
-    public DashboardForm(ScottishGlenDbContext dbContext, IAssetService assetService){
+     private readonly ISoftwareService _softwareService;
+    public DashboardForm(ScottishGlenDbContext dbContext, IAssetService assetService, ISoftwareService softwareService){
         _dbContext = dbContext;
         _assetService = assetService;
+        _softwareService = softwareService;
         int totalAssets = _assetService.GetTotalAssetCount();
         int totalEmployees = _dbContext.Employees.Count();
         int totalDepartments = _dbContext.Departments.Count();
@@ -73,9 +75,24 @@ public partial class DashboardForm: Form{
         AssetButton.ForeColor = Color.White;
         AssetButton.Font = new Font("Segoe UI", 11);
         sidebarPanel.Controls.Add(AssetButton);
+        Button softwareButton = new Button();
+        softwareButton.Text = "Software";
+        softwareButton.Location = new Point(20, 220);
+        softwareButton.Size = new Size (180, 45);
+        softwareButton.FlatStyle = FlatStyle.Flat;
+        softwareButton.FlatAppearance.BorderSize=0;
+        softwareButton.BackColor = Color.FromArgb(25, 40, 65);
+        softwareButton.ForeColor = Color.White;
+        softwareButton.Font = new Font("Segoe UI", 11);
+        softwareButton.Cursor = Cursors.Hand;
+        softwareButton.Click +=(sender,e) =>{
+            using var form = new SoftwareManagementForm(_softwareService);
+            form.ShowDialog();
+        };
+        sidebarPanel.Controls.Add(softwareButton);
         Button EmployeeButton = new Button();
         EmployeeButton.Text = "Employees";
-        EmployeeButton.Location = new Point(20, 220);
+        EmployeeButton.Location = new Point(20, 275);
         EmployeeButton.Size = new Size (180, 45);
         EmployeeButton.FlatStyle = FlatStyle.Flat;
         EmployeeButton.FlatAppearance.BorderSize=0;
@@ -92,7 +109,7 @@ public partial class DashboardForm: Form{
         sidebarPanel.Controls.Add(EmployeeButton);
         Button DepartmentButton = new Button();
         DepartmentButton.Text = "Departments";
-        DepartmentButton.Location = new Point(20, 275);
+        DepartmentButton.Location = new Point(20, 330);
         DepartmentButton.Size = new Size (180, 45);
         DepartmentButton.FlatStyle = FlatStyle.Flat;
         DepartmentButton.FlatAppearance.BorderSize=0;
