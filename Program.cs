@@ -25,8 +25,9 @@ static class Program
         using var dbContext = new ScottishGlenDbContext(optionsBuilder.Options);
         IAssetService assetService = new AssetService(dbContext);
         ISoftwareService softwareService = new SoftwareService(dbContext);
+        IAssetSoftwareService assetSoftwareService = new AssetSoftwareService(dbContext);
         //Application.Run(new DeleteSoftwareForm(softwareService));
-        Application.Run(new DashboardForm(dbContext, assetService, softwareService));
+        Application.Run(new DashboardForm(dbContext, assetService, softwareService, assetSoftwareService));
        
     }    
 }

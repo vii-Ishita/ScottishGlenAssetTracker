@@ -6,10 +6,15 @@ namespace ScottishGlenApp;
 
 public class SoftwareManagementForm : Form{
     private readonly ISoftwareService _softwareService;
-    public SoftwareManagementForm(ISoftwareService softwareService){
+    private readonly IAssetService _assetService;
+    private readonly IAssetSoftwareService _assetSoftwareService;
+    public SoftwareManagementForm(ISoftwareService softwareService, IAssetService assetService, IAssetSoftwareService assetSoftwareService){
         _softwareService = softwareService;
+        _assetService = assetService;
+        _assetSoftwareService = assetSoftwareService;
         Text = "ScottishGlen - Software Management";
-        Size = new Size(1200, 750);
+        Size = new Size(1200, 850);
+        AutoScroll = true;
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(245, 247, 250);
         Label title = new Label();
@@ -50,6 +55,14 @@ public class SoftwareManagementForm : Form{
             600, 350,
             (sender, e) =>{
                 using var form = new DeleteSoftwareForm(_softwareService);
+                form.ShowDialog();
+            });
+        CreateNavigationCard(
+            "Link Software",
+            "Associate software with an existing hardware asset",
+            50, 570,
+            (sender, e) =>{
+                using var form = new LinkSoftwareForm( _assetService, _softwareService,_assetSoftwareService);
                 form.ShowDialog();
             });
     }

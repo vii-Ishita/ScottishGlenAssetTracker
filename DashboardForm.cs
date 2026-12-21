@@ -4,11 +4,13 @@ namespace ScottishGlenApp;
 public partial class DashboardForm: Form{
     private readonly ScottishGlenDbContext _dbContext;
     private readonly IAssetService _assetService;
-     private readonly ISoftwareService _softwareService;
-    public DashboardForm(ScottishGlenDbContext dbContext, IAssetService assetService, ISoftwareService softwareService){
+    private readonly ISoftwareService _softwareService;
+    private readonly IAssetSoftwareService _assetSoftwareService;
+    public DashboardForm(ScottishGlenDbContext dbContext, IAssetService assetService, ISoftwareService softwareService, IAssetSoftwareService assetSoftwareService){
         _dbContext = dbContext;
         _assetService = assetService;
         _softwareService = softwareService;
+        _assetSoftwareService = assetSoftwareService;
         int totalAssets = _assetService.GetTotalAssetCount();
         int totalEmployees = _dbContext.Employees.Count();
         int totalDepartments = _dbContext.Departments.Count();
@@ -86,7 +88,7 @@ public partial class DashboardForm: Form{
         softwareButton.Font = new Font("Segoe UI", 11);
         softwareButton.Cursor = Cursors.Hand;
         softwareButton.Click +=(sender,e) =>{
-            using var form = new SoftwareManagementForm(_softwareService);
+            using var form = new SoftwareManagementForm(_softwareService, _assetService, _assetSoftwareService);
             form.ShowDialog();
         };
         sidebarPanel.Controls.Add(softwareButton);
