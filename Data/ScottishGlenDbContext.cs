@@ -8,15 +8,22 @@ namespace ScottishGlenApp.Data{
         public DbSet<Employee> Employees {get; set;} = null!;
         public DbSet<Department> Departments {get; set;} = null!;
         public DbSet<Software> SoftwareAssets {get; set;} = null!;
+        public DbSet<AssetSoftware> AssetSoftwareLinks {get; set;} = null!;
         protected override void OnModelCreating (ModelBuilder modelBuilder){
             modelBuilder.Entity<Asset>().HasKey(a=>a.assetID);
             modelBuilder.Entity<Employee>().HasKey(e=>e.employeeID);
             modelBuilder.Entity<Department>().HasKey(d=>d.departmentID);
             modelBuilder.Entity<Software>().HasKey(s=>s.softwareID);
+            modelBuilder.Entity<AssetSoftware>().HasKey(link => new {link.assetID, link.softwareID});
             modelBuilder.Entity<Asset>().ToTable("Asset");
             modelBuilder.Entity<Employee>().ToTable("Employee");
             modelBuilder.Entity<Department>().ToTable("Department");
             modelBuilder.Entity<Software>().ToTable("Software");
+            modelBuilder.Entity<AssetSoftware>().ToTable("AssetSoftware");
+             modelBuilder.Entity<AssetSoftware>()
+                .Property(link => link.linkDate)
+                .HasColumnType("date")
+                .IsRequired();
             modelBuilder.Entity<Software>()
                 .Property(s=>s.softwareName)
                 .HasMaxLength(150)
@@ -37,6 +44,16 @@ namespace ScottishGlenApp.Data{
                 .HasOne<Department>()
                 .WithMany()
                 .HasForeignKey(b=>b.departmentID);
+            modelBuilder.Entity<AssetSoftware>()
+                .HasOne<Asset>()
+                .WithMany()
+                .HasForeignKey(link => link.assetID)
+                .OnDelete(DeleteBehavior.NoAction);
+            modelBuilder.Entity<AssetSoftware>()
+                .HasOne<Software>()
+                .WithMany()
+                .HasForeignKey(link => link.softwareID)
+                .OnDelete(DeleteBehavior.NoAction);
         }
      }
 }
