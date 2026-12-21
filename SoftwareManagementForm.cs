@@ -65,6 +65,14 @@ public class SoftwareManagementForm : Form{
                 using var form = new LinkSoftwareForm( _assetService, _softwareService,_assetSoftwareService);
                 form.ShowDialog();
             });
+         CreateNavigationCard(
+            "View Links",
+            "View hardware and software installation relationships",
+            600, 570,
+            (sender, e) =>{
+                using var form = new ViewLinksForm( _assetService, _softwareService,_assetSoftwareService);
+                form.ShowDialog();
+            });
     }
         
         private void CreateNavigationCard(
