@@ -45,6 +45,7 @@ public class DeleteAssetForm : Form{
         assetDropdown.DataSource = assets;
         assetDropdown.DisplayMember = "DisplayName";
         assetDropdown.ValueMember = "AssetID";
+        assetDropdown.SelectedIndex = -1;
         Button deleteButton = new Button();
         deleteButton.Text = "Delete Asset";
         deleteButton.Font = new Font("Segoe UI", 12, FontStyle.Bold);
@@ -68,7 +69,10 @@ public class DeleteAssetForm : Form{
                 return;
             }
             DialogResult confirmation = MessageBox.Show(
-                $"Are you sure you want to delete {asset.assetID}-{asset.systemName} permanently?",
+                $"Are you sure you want to permanenetly delete"+ $"{asset.assetID}-{asset.systemName}?\n\n" +
+                "All associated software installation links will also be removed.\n"+
+                "The software records themselves will not be deleted.\n\n" +
+                "This action cannot be undone.",
                 "Confirm Asset Deletion",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning,
@@ -90,7 +94,7 @@ public class DeleteAssetForm : Form{
             }
             catch (DbUpdateException){
                 MessageBox.Show(
-                    "Unable to delete asset. Please check for linked records and try again ",
+                    "Unable to delete asset. Please try again or contact your IT administrator.",
                     "Deletion Failed",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error

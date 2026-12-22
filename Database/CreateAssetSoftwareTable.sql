@@ -6,8 +6,10 @@ CONSTRAINT PK_AssetSoftware
     PRIMARY KEY (assetID, softwareID),
 CONSTRAINT FK_AssetSoftware_Asset
     FOREIGN KEY (assetID)
-    REFERENCES dbo.Asset(assetID),
+    REFERENCES dbo.Asset(assetID)
+    ON DELETE CASCADE,
 CONSTRAINT FK_AssetSoftware_Software
     FOREIGN KEY (softwareID)
     REFERENCES dbo.Software(softwareID)
+    ON DELETE CASCADE
 );

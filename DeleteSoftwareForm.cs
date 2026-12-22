@@ -62,7 +62,7 @@ public class DeleteSoftwareForm : Form{
         {
             if(softwareDropdown.SelectedValue is not int selectedSoftwareID){
                 MessageBox.Show("Please select an software to delete.",
-                "Vlidation Error",
+                "Validation Error",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);
                 return;
@@ -78,7 +78,8 @@ public class DeleteSoftwareForm : Form{
             DialogResult confirmation = MessageBox.Show(
                 $"Are you sure you want to permanently delete" + 
                 $"{software.softwareID} - {software.softwareName} " + 
-                $"({software.version})?\n\nThis action cannot be undone.",
+                $"({software.version})?\n\n" + "All associated hardware installation links will also be removed.\n"+
+                "The hardware records themselves will not be deleted.\n\n" + "This action cannot be undone.",
                 "Confirm Software Deletion",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning,
@@ -100,7 +101,7 @@ public class DeleteSoftwareForm : Form{
             }
             catch (DbUpdateException){
                 MessageBox.Show(
-                    "Unable to delete software. Please check for linked records and try again ",
+                    "Unable to delete software. Please try again or contact your IT administrator. ",
                     "Deletion Failed",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error

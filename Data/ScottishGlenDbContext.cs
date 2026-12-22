@@ -48,12 +48,12 @@ namespace ScottishGlenApp.Data{
                 .HasOne<Asset>()
                 .WithMany()
                 .HasForeignKey(link => link.assetID)
-                .OnDelete(DeleteBehavior.NoAction);
+                .OnDelete(DeleteBehavior.Cascade);
             modelBuilder.Entity<AssetSoftware>()
                 .HasOne<Software>()
                 .WithMany()
                 .HasForeignKey(link => link.softwareID)
-                .OnDelete(DeleteBehavior.NoAction);
+                .OnDelete(DeleteBehavior.Cascade);
         }
      }
 }
