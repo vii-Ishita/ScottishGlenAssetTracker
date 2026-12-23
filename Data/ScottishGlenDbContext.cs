@@ -17,6 +17,18 @@ namespace ScottishGlenApp.Data{
             modelBuilder.Entity<AssetSoftware>().HasKey(link => new {link.assetID, link.softwareID});
             modelBuilder.Entity<Asset>().ToTable("Asset");
             modelBuilder.Entity<Employee>().ToTable("Employee");
+            modelBuilder.Entity<Employee>()
+            .Property(e=>e.passwordHash)
+            .HasMaxLength(512)
+            .IsRequired(false);
+            modelBuilder.Entity<Employee>()
+                .Property(e=>e.email)
+                .HasMaxLength(255)
+                .IsRequired();
+            modelBuilder.Entity<Employee>()
+                .HasIndex(e=>e.email)
+                .IsUnique()
+                .HasDatabaseName("UX_Employee_Email");
             modelBuilder.Entity<Department>().ToTable("Department");
             modelBuilder.Entity<Software>().ToTable("Software");
             modelBuilder.Entity<AssetSoftware>().ToTable("AssetSoftware");
