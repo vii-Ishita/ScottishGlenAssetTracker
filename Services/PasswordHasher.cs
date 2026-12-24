@@ -1,6 +1,9 @@
 using System;
 using System.Security.Cryptography;
 namespace ScottishGlenApp.Services;
+// Password hashing approach informed by OWASP Password Storage Cheat Sheet.
+//PBKDF2-HMAC-SHA256 iwth 600000 iterations and a random pre-password salt.
+// https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
 public class PasswordHasher : IPasswordHasher{
     private const int SaltSize = 16;
     private const int HashSize = 32;
