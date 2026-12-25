@@ -22,12 +22,26 @@ static class Program
         var connectionString = settings.GetConnectionString("ScottishGlenDatabase");
         var optionsBuilder = new DbContextOptionsBuilder<ScottishGlenDbContext>();
         optionsBuilder.UseSqlServer(connectionString);
-        using var dbContext = new ScottishGlenDbContext(optionsBuilder.Options);
-        IAssetService assetService = new AssetService(dbContext);
-        ISoftwareService softwareService = new SoftwareService(dbContext);
-        IAssetSoftwareService assetSoftwareService = new AssetSoftwareService(dbContext);
-        //Application.Run(new DeleteSoftwareForm(softwareService));
-        Application.Run(new DashboardForm(dbContext, assetService, softwareService, assetSoftwareService));
-       
-    }    
+        IPasswordHasher passwordHasher = new PasswordHasher();
+        SessionContext sessionContext = new SessionContext();
+        while (true){
+            using (var loginContext = new ScottishGlenDbContext(optionsBuilder.Options)){
+                IAuthService authService = new AuthService(loginContext, passwordHasher);
+                using var loginForm = new LoginForm(authService, sessionContext);
+                if(loginForm.ShowDialog()!=DialogResult.OK || !sessionContext.IsAuthenticated){
+                    break;
+                }
+            }
+            using var dbContext = new ScottishGlenDbContext(optionsBuilder.Options);
+            IAssetService assetService = new AssetService(dbContext);
+            ISoftwareService softwareService = new SoftwareService(dbContext);
+            IAssetSoftwareService assetSoftwareService = new AssetSoftwareService(dbContext);
+            using var dashboardForm = new DashboardForm(dbContext, assetService, softwareService, assetSoftwareService);
+            dashboardForm.ShowDialog();
+            if(sessionContext.IsAuthenticated){
+                sessionContext.EndSession();
+                break;
+            }
+        }
+    }
 }
