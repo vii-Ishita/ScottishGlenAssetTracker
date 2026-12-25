@@ -201,6 +201,7 @@ public class EditAssetForm : Form{
             if(employeeDropdown.SelectedValue is int employeeID){
                 asset.employeeID = employeeID;
             } try{
+                saveButton.Enabled = false;
                 _assetService.UpdateAsset(asset);
                 MessageBox.Show(
                     "Asset updated successfully!",
@@ -208,6 +209,8 @@ public class EditAssetForm : Form{
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information
                 );
+                DialogResult = DialogResult.OK;
+                Close();
             }
             catch (DbUpdateException){
                 MessageBox.Show(
@@ -224,6 +227,11 @@ public class EditAssetForm : Form{
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning
                 );
+            }
+            finally{
+                if(!IsDisposed && DialogResult != DialogResult.OK){
+                    saveButton.Enabled = true;
+                }
             }
         };
 
