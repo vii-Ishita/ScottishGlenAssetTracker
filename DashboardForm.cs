@@ -4,13 +4,21 @@ namespace ScottishGlenApp;
 public partial class DashboardForm: Form{
     private readonly ScottishGlenDbContext _dbContext;
     private readonly IAssetService _assetService;
+    private readonly SessionContext _sessionContext;
     private readonly ISoftwareService _softwareService;
     private readonly IAssetSoftwareService _assetSoftwareService;
-    public DashboardForm(ScottishGlenDbContext dbContext, IAssetService assetService, ISoftwareService softwareService, IAssetSoftwareService assetSoftwareService){
+    public DashboardForm(ScottishGlenDbContext dbContext, IAssetService assetService, ISoftwareService softwareService, IAssetSoftwareService assetSoftwareService, SessionContext sessionContext){
         _dbContext = dbContext;
         _assetService = assetService;
         _softwareService = softwareService;
         _assetSoftwareService = assetSoftwareService;
+        _sessionContext = sessionContext;
+        if(!_sessionContext.IsAuthenticated){
+            throw new InvalidOperationException(
+                "An authenticated session is required."
+            );
+        }
+
         int totalAssets = _assetService.GetTotalAssetCount();
         int totalEmployees = _dbContext.Employees.Count();
         int totalDepartments = _dbContext.Departments.Count();
@@ -124,6 +132,44 @@ public partial class DashboardForm: Form{
             departmentsForm.ShowDialog();
         };
         sidebarPanel.Controls.Add(DepartmentButton);
+        Panel sessionPanel = new Panel();
+        sessionPanel.Height = 180;
+        sessionPanel.Dock = DockStyle.Bottom;
+        sessionPanel.BackColor = Color.FromArgb(25, 40, 65);
+        sidebarPanel.Controls.Add(sessionPanel);
+        Panel sessionSeparator = new Panel();
+        sessionSeparator.BackColor = Color.FromArgb(65, 85, 110);
+        sessionSeparator.Location = new Point(20, 5);
+        sessionSeparator.Size = new Size(180, 1);
+        sessionPanel.Controls.Add(sessionSeparator);
+        Label signedInLabel = new Label();
+        signedInLabel.Text = "SIGNED IN AS";
+        signedInLabel.Font = new Font("Segoe UI", 9);
+        signedInLabel.ForeColor = Color.FromArgb(180, 195, 215);
+        signedInLabel.Location = new Point(20, 25);
+        signedInLabel.AutoSize = true;
+        sessionPanel.Controls.Add(signedInLabel);
+        Label currentUserLabel = new Label();
+        currentUserLabel.Text = _sessionContext.CurrentUser!.FullName;
+        currentUserLabel.Font = new Font("Segoe UI", 11, FontStyle.Bold);
+        currentUserLabel.ForeColor = Color.White;
+        currentUserLabel.Location = new Point(20, 50);
+        currentUserLabel.Size = new Size(180, 45);
+        currentUserLabel.AutoEllipsis = true;
+        sessionPanel.Controls.Add(currentUserLabel);
+        Button logoutButton = new Button();
+        logoutButton.Text = "Log out";
+        logoutButton.Font = new Font("Segoe UI", 11);
+        logoutButton.Location = new Point(20, 105);
+        logoutButton.Size = new Size(180, 45);
+        logoutButton.BackColor = Color.FromArgb(45, 65, 95);
+        logoutButton.ForeColor = Color.White;
+        logoutButton.FlatStyle = FlatStyle.Flat;
+        logoutButton.FlatAppearance.BorderSize = 0;
+        logoutButton.FlatAppearance.MouseOverBackColor = Color.FromArgb(65, 85, 115);
+        logoutButton.Cursor = Cursors.Hand;
+        logoutButton.Click +=LogoutButton_Click;
+        sessionPanel.Controls.Add(logoutButton);
         Panel totalAssetsCard = new Panel();
         totalAssetsCard.Location = new Point(260, 180);
         totalAssetsCard.Size = new Size(290, 130);
@@ -303,5 +349,17 @@ public partial class DashboardForm: Form{
                 .ToList();
         };
 
+
+    }
+     private void LogoutButton_Click(object? sender, EventArgs e){
+            DialogResult result = MessageBox.Show(this, "Are you sure you want to log out?",
+            "Confirm Logout",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question,
+            MessageBoxDefaultButton.Button2);
+            if(result == DialogResult.Yes){
+                _sessionContext.EndSession();
+                Close();
+            }
     }
 }
