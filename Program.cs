@@ -22,6 +22,7 @@ static class Program
         var connectionString = settings.GetConnectionString("ScottishGlenDatabase");
         var optionsBuilder = new DbContextOptionsBuilder<ScottishGlenDbContext>();
         optionsBuilder.UseSqlServer(connectionString);
+        
         IPasswordHasher passwordHasher = new PasswordHasher();
         SessionContext sessionContext = new SessionContext();
         while (true){
@@ -33,7 +34,8 @@ static class Program
                 }
             }
             using var dbContext = new ScottishGlenDbContext(optionsBuilder.Options);
-            IAssetService assetService = new AssetService(dbContext);
+            IAccessPolicy accessPolicy = new AccessPolicy(sessionContext);
+            IAssetService assetService = new AssetService(dbContext, accessPolicy);
             ISoftwareService softwareService = new SoftwareService(dbContext);
             IAssetSoftwareService assetSoftwareService = new AssetSoftwareService(dbContext);
             using var dashboardForm = new DashboardForm(dbContext, assetService, softwareService, assetSoftwareService, sessionContext);
