@@ -4,10 +4,22 @@ using ScottishGlenApp.Models;
 namespace ScottishGlenApp.Services;
 public class SoftwareService : ISoftwareService{
     private readonly ScottishGlenDbContext _dbContext;
-    public SoftwareService(ScottishGlenDbContext dbContext){
+    private readonly IAccessPolicy _accessPolicy;
+    public SoftwareService(ScottishGlenDbContext dbContext, IAccessPolicy accessPolicy){
         _dbContext = dbContext;
+        _accessPolicy = accessPolicy;
+    }
+    private IQueryable<Software> GetAccessibleSoftware(){
+        var query = _dbContext.SoftwareAssets.AsNoTracking();
+        if(_accessPolicy.IsITAdmin){
+            return query;
+        }
+        int employeeID = _accessPolicy.CurrentEmployeeID;
+        return query.Where(software => _dbContext.AssetSoftwareLinks.Any(link => link.softwareID == software.softwareID &&
+        _dbContext.Assets.Any(asset => asset.assetID == link.assetID && asset.employeeID == employeeID)));
     }
     public void AddSoftware(Software software){
+        _accessPolicy.RequireITAdmin();
         try {
             _dbContext.SoftwareAssets.Add(software);
             _dbContext.SaveChanges();
@@ -18,17 +30,16 @@ public class SoftwareService : ISoftwareService{
         }
     }
     public List<Software> GetAllSoftware(){
-        return _dbContext.SoftwareAssets
-            .AsNoTracking()
+        return GetAccessibleSoftware()
             .OrderBy(s=>s.softwareID)
             .ToList();
     }
     public Software? GetSoftwareById(int softwareID){
-        return _dbContext.SoftwareAssets
-            .AsNoTracking()
+        return GetAccessibleSoftware()
             .FirstOrDefault(s=>s.softwareID == softwareID);
     }
     public void UpdateSoftware(Software software){
+        _accessPolicy.RequireITAdmin();
         var existingSoftware = _dbContext.SoftwareAssets
             .FirstOrDefault(s =>s.softwareID == software.softwareID);
         if (existingSoftware == null){
@@ -47,6 +58,7 @@ public class SoftwareService : ISoftwareService{
         }
     }
     public void DeleteSoftware(int softwareID){
+        _accessPolicy.RequireITAdmin();
         var existingSoftware = _dbContext.SoftwareAssets
         .FirstOrDefault(s=>s.softwareID == softwareID);
         if (existingSoftware == null){

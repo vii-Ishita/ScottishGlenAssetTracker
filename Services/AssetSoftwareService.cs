@@ -8,14 +8,26 @@ using ScottishGlenApp.DTOs;
 namespace ScottishGlenApp.Services;
 public class AssetSoftwareService : IAssetSoftwareService{
     private readonly ScottishGlenDbContext _dbContext;
-    public AssetSoftwareService(ScottishGlenDbContext dbContext){
+    private readonly IAccessPolicy _accessPolicy;
+    public AssetSoftwareService(ScottishGlenDbContext dbContext, IAccessPolicy accessPolicy){
         _dbContext = dbContext;
+        _accessPolicy = accessPolicy;
+    }
+    private IQueryable<AssetSoftware> GetAccessibleLinks(){
+        var query = _dbContext.AssetSoftwareLinks
+            .AsNoTracking();
+        if(_accessPolicy.IsITAdmin){
+            return  query;
+        }
+        int employeeID = _accessPolicy.CurrentEmployeeID;
+        return query.Where(link => _dbContext.Assets.Any(asset => asset.assetID == link.assetID && asset.employeeID == employeeID));
     }
     public bool LinkExists(int assetID, int softwareID){
-        return _dbContext.AssetSoftwareLinks
+        return GetAccessibleLinks()
             .Any(link => link.assetID == assetID && link.softwareID == softwareID);
         }
   public DateTime CreateLink(int assetID, int softwareID){
+    _accessPolicy.RequireITAdmin();
     if(LinkExists(assetID, softwareID)){
         throw new InvalidOperationException(
             "This software is already linked to the selected hardware."
@@ -38,7 +50,7 @@ public class AssetSoftwareService : IAssetSoftwareService{
  }
  public List<LinkedSoftwareDto> GetSoftwareForAsset(int assetID){
     return(
-        from link in _dbContext.AssetSoftwareLinks.AsNoTracking()
+        from link in GetAccessibleLinks()
         join software in _dbContext.SoftwareAssets
             on link.softwareID equals software.softwareID
         where link.assetID == assetID
@@ -54,7 +66,7 @@ public class AssetSoftwareService : IAssetSoftwareService{
  }
     public List<LinkedHardwareDto> GetHardwareForSoftware(int softwareID){
     return(
-        from link in _dbContext.AssetSoftwareLinks.AsNoTracking()
+        from link in GetAccessibleLinks()
         join asset in _dbContext.Assets
             on link.assetID equals asset.assetID
         where link.softwareID == softwareID
