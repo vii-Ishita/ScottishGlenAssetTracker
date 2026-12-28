@@ -4,6 +4,8 @@ using System.Net.Sockets;
 using ScottishGlenApp.Data;
 using ScottishGlenApp.Services;
 using ScottishGlenApp.Models;
+using ScottishGlenApp.Validation;
+using Microsoft.EntityFrameworkCore;
 using System.Linq;
 namespace ScottishGlenApp;
 
@@ -97,6 +99,10 @@ public partial class AddEmployeeForm : Form
         saveEmployeeButton.Cursor = Cursors.Hand;
         saveEmployeeButton.Location = new Point (220, 390);
         Controls.Add(saveEmployeeButton);
+        ErrorProvider errorProvider = new ErrorProvider();
+        errorProvider.ContainerControl = this;
+        errorProvider.BlinkStyle = ErrorBlinkStyle.NeverBlink;
+        Disposed += (sender, e) => errorProvider.Dispose();
         saveEmployeeButton.Click += (sender, e)=>
         {   if(!_accessPolicy.IsITAdmin){
             MessageBox.Show("You do not have permission to perform this action.",
@@ -108,35 +114,38 @@ public partial class AddEmployeeForm : Form
            string firstName = firstNameTextBox.Text.Trim();
            string lastName = lastNameTextBox.Text.Trim();
            string email = emailTextBox.Text.Trim();
-           if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName)||string.IsNullOrWhiteSpace(email)||departmentComboBox.SelectedIndex == -1)
-           {
-            MessageBox.Show(
-                "Please complete all employee fields.",
-                "Missing Information",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning
-            );
-            return;
-            }
-            if(!System.Net.Mail.MailAddress.TryCreate(email, out var emailAddress)||
-            emailAddress.Address !=email)
-            {
-                MessageBox.Show(
-                    "Please enter a valid email address.",
-                    "Invalid Email",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-                return;
-            } 
-            try{
+           errorProvider.Clear();
+           int departmentID = departmentComboBox.SelectedValue  
+                is int selectedID ? selectedID:0;
+            var errors = EmployeeValidator.Validate(firstName, lastName, email, departmentID);
+            if(errors.TryGetValue("FirstName", out var firstNameError))
+                errorProvider.SetError(firstNameTextBox, firstNameError);
+            if(errors.TryGetValue("LastName", out var lastNameError))
+                errorProvider.SetError(lastNameTextBox, lastNameError);
+            if(errors.TryGetValue("Email", out var emailError))
+                errorProvider.SetError(emailTextBox, emailError);
+            if(errors.TryGetValue("Department", out var departmentError))
+                errorProvider.SetError(departmentComboBox, departmentError);
+                if(errors.Count >0){
+                    return;
+                }
                 Employee employee = new Employee{
                     firstName = firstName,
                     lastName = lastName,
                     email = email,
-                    departmentID = (int)departmentComboBox.SelectedValue!
-
-                };
+                    departmentID = departmentID};
+                try{
+                    if(_dbContext.Employees.Any(e=>e.email == email)){
+                        errorProvider.SetError(
+                            emailTextBox, "An employee with this email already exists."
+                        );
+                        return;
+                    }
+                    if(!_dbContext.Departments.Any(d=>d.departmentID == departmentID)){
+                        errorProvider.SetError(departmentComboBox,
+                        "Please select a valid department.");
+                        return;
+                    }
                 _dbContext.Employees.Add(employee);
                 _dbContext.SaveChanges();
                 MessageBox.Show("Employee added successfully!",
@@ -146,6 +155,7 @@ public partial class AddEmployeeForm : Form
                 Close();
             }
             catch (Exception ex){
+                _dbContext.Entry(employee).State = EntityState.Detached;
                 MessageBox.Show(
                     "Unable to save employee: " + ex.Message,
                     "Database Error",

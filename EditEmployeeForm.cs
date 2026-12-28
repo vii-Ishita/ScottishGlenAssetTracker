@@ -6,6 +6,7 @@ using System.Windows.Forms;
 using ScottishGlenApp.Data;
 using ScottishGlenApp.Services;
 using System.Linq;
+using ScottishGlenApp.Validation;
 using ScottishGlenApp;
 
 namespace ScottishGlenApp
@@ -116,7 +117,12 @@ namespace ScottishGlenApp
         departmentComboBox.DisplayMember = "departmentName";
         departmentComboBox.ValueMember = "departmentID";
         departmentComboBox.SelectedIndex = -1;
+        ErrorProvider errorProvider= new ErrorProvider();
+        errorProvider.ContainerControl = this;
+        errorProvider.BlinkStyle = ErrorBlinkStyle.NeverBlink;
+        Disposed +=(sender, e)=> errorProvider.Dispose();
         employeeComboBox.SelectedIndexChanged += (sender, e)=>{
+            errorProvider.Clear();
             if(employeeComboBox.SelectedItem is Employee selectedEmployee){
                 firstNameTextBox.Text = selectedEmployee.firstName;
                 lastNameTextBox.Text = selectedEmployee.lastName;
@@ -151,34 +157,32 @@ namespace ScottishGlenApp
             MessageBoxIcon.Warning);
             return;
             }
+            errorProvider.Clear();
             if(employeeComboBox.SelectedItem is not Employee selectedEmployee){
-                MessageBox.Show("Please select an employee.");
+                errorProvider.SetError(employeeComboBox,
+                "Please select an employee.");
                 return;
             }
            string firstName = firstNameTextBox.Text.Trim();
            string lastName = lastNameTextBox.Text.Trim();
            string email = emailTextBox.Text.Trim();
-           if (string.IsNullOrWhiteSpace(firstName)||string.IsNullOrWhiteSpace(lastName)||string.IsNullOrWhiteSpace(email)||departmentComboBox.SelectedIndex == -1){
-             MessageBox.Show(
-                    "Please complete all employee fields.",
-                    "Missing Information",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
+           int departmentID = departmentComboBox.SelectedValue  
+                is int selectedID ? selectedID : 0;
+            var errors = EmployeeValidator.Validate(
+                firstName, lastName, email, departmentID            
                 );
-             return;
-           }
-           if (!System.Net.Mail.MailAddress.TryCreate(email, out var emailAddress)||
-           emailAddress.Address !=email){
-                MessageBox.Show(
-                    "Please enter a vaild email address.",
-                    "Invalid Email",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
+            if(errors.TryGetValue("FirstName", out var firstNameError))
+                errorProvider.SetError(firstNameTextBox, firstNameError);
+            if(errors.TryGetValue("LastName", out var lastNameError))
+                errorProvider.SetError(lastNameTextBox, lastNameError);
+            if(errors.TryGetValue("Email", out var emailError))
+                errorProvider.SetError(emailTextBox, emailError);
+            if(errors.TryGetValue("Department", out var departmentError))
+                errorProvider.SetError(departmentComboBox, departmentError);
+            if (errors.Count>0){
                 return;
-
             }
-            if (selectedEmployee.employeeID == _accessPolicy.CurrentEmployeeID && (int) departmentComboBox.SelectedValue! !=selectedEmployee.departmentID){
+            if (selectedEmployee.employeeID == _accessPolicy.CurrentEmployeeID && departmentID !=selectedEmployee.departmentID){
                 MessageBox.Show("You cannot change your own department while signed in.",
                 "Action Restricted",
                 MessageBoxButtons.OK,
@@ -186,7 +190,14 @@ namespace ScottishGlenApp
                 return;
             }
             try{
-                int departmentID = (int)departmentComboBox.SelectedValue!;
+                if(_dbContext.Employees.Any(e=> e.email == email && e.employeeID != selectedEmployee.employeeID)){
+                    errorProvider.SetError(emailTextBox, "An emloyee with this email already exists");
+                    return;
+                }
+                if(! _dbContext.Departments.Any(d=>d.departmentID == departmentID)){
+                    errorProvider.SetError(departmentComboBox, "Please select a valid department.");
+                    return;
+                }
                 int updatedRows = _dbContext.Employees 
                     .Where(e=> e.employeeID == selectedEmployee.employeeID)
                     .ExecuteUpdate(setters => setters
