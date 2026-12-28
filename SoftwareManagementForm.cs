@@ -8,22 +8,40 @@ public class SoftwareManagementForm : Form{
     private readonly ISoftwareService _softwareService;
     private readonly IAssetService _assetService;
     private readonly IAssetSoftwareService _assetSoftwareService;
-    public SoftwareManagementForm(ISoftwareService softwareService, IAssetService assetService, IAssetSoftwareService assetSoftwareService){
+    private readonly IAccessPolicy _accessPolicy;
+    public SoftwareManagementForm(ISoftwareService softwareService, IAssetService assetService, IAssetSoftwareService assetSoftwareService, IAccessPolicy accessPolicy){
         _softwareService = softwareService;
         _assetService = assetService;
         _assetSoftwareService = assetSoftwareService;
-        Text = "ScottishGlen - Software Management";
-        Size = new Size(1200, 850);
+        _accessPolicy = accessPolicy;
+        bool isITAdmin = _accessPolicy.IsITAdmin;
+        Text = isITAdmin ?"ScottishGlen - Software Management":"ScottishGlen - My Software";
+        Size = isITAdmin ?new Size(1200, 850) : new Size(1200, 400);
         AutoScroll = true;
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = Color.FromArgb(245, 247, 250);
         Label title = new Label();
-        title.Text = "Software Management";
+        title.Text = isITAdmin ? "Software Management":"My Software";
         title.Font = new Font("Segoe UI", 24, FontStyle.Bold);
         title.ForeColor = Color.FromArgb(25, 40, 65);
         title.Location = new Point(50, 40);
         title.AutoSize = true;
         Controls.Add(title);
+        if(!isITAdmin){
+            CreateNavigationCard("View My Software",
+            "Browse software linked to your hardware",
+            50, 130,
+            (sender, e) =>{
+                using var form = new SoftwareForm(_softwareService);
+            form.ShowDialog();
+            });
+            CreateNavigationCard("View My Links", "View your software installation relationships", 
+            600, 130, (sender, e) =>{
+                using var form = new ViewLinksForm(_assetService, _softwareService, _assetSoftwareService);
+                form.ShowDialog();
+            });
+            return;
+        }
         CreateNavigationCard(
             "+ Add Software",
             "Register new software using detected OS details",

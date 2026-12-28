@@ -6,8 +6,11 @@ using ScottishGlenApp;
 
 public class AssetManagementForm : Form{
     private readonly IAssetService _assetService;
-    public AssetManagementForm(IAssetService assetService){
+    private readonly IAccessPolicy _accessPolicy;
+    public AssetManagementForm(IAssetService assetService, IAccessPolicy accessPolicy){
         _assetService = assetService;
+        _accessPolicy =accessPolicy;
+        _accessPolicy.RequireITAdmin();
         Text = "ScottishGlen - Asset Management";
         Size = new Size(1200, 750);
         StartPosition = FormStartPosition.CenterScreen;
@@ -72,7 +75,7 @@ public class AssetManagementForm : Form{
         viewAssetsCard.Controls.Add(viewAssetsDescription);
         EventHandler openViewAssets = (sender, e) =>
         {
-            using (AssetsForm assetsForm = new AssetsForm(_assetService)){
+            using (AssetsForm assetsForm = new AssetsForm(_assetService, _accessPolicy)){
                 assetsForm.ShowDialog();
             }
         };

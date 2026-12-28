@@ -7,23 +7,29 @@ public partial class DashboardForm: Form{
     private readonly SessionContext _sessionContext;
     private readonly ISoftwareService _softwareService;
     private readonly IAssetSoftwareService _assetSoftwareService;
-    public DashboardForm(ScottishGlenDbContext dbContext, IAssetService assetService, ISoftwareService softwareService, IAssetSoftwareService assetSoftwareService, SessionContext sessionContext){
+    private readonly IAccessPolicy _accessPolicy;
+    public DashboardForm(ScottishGlenDbContext dbContext, IAssetService assetService, ISoftwareService softwareService, IAssetSoftwareService assetSoftwareService, SessionContext sessionContext, IAccessPolicy accessPolicy){
         _dbContext = dbContext;
         _assetService = assetService;
         _softwareService = softwareService;
         _assetSoftwareService = assetSoftwareService;
         _sessionContext = sessionContext;
+        _accessPolicy = accessPolicy;
         if(!_sessionContext.IsAuthenticated){
             throw new InvalidOperationException(
                 "An authenticated session is required."
             );
         }
 
-        int totalAssets = _assetService.GetTotalAssetCount();
-        int totalEmployees = _dbContext.Employees.Count();
-        int totalDepartments = _dbContext.Departments.Count();
-        int assignedAssets = _assetService.GetAssignedAssetCount();
-        var recentAssets = _assetService.GetRecentAssets();
+      bool isITAdmin = _accessPolicy.IsITAdmin;
+      int totalAssets = _assetService.GetTotalAssetCount();
+      int secondaryCount = isITAdmin
+        ? _dbContext.Employees.Count() : _softwareService.GetAllSoftware().Count;
+      int totalDepartments = isITAdmin
+        ? _dbContext.Departments.Count() : 0;
+      int assignedAssets = isITAdmin 
+        ? _assetService.GetAssignedAssetCount() : 0;
+    var recentAssets = _assetService.GetRecentAssets();
         Text = "ScottishGlen - Dashboard";
         Size = new Size(1500,850);
         BackColor = Color.FromArgb(245, 247, 250);
@@ -51,14 +57,14 @@ public partial class DashboardForm: Form{
         dashboardButton.Font = new Font("Segoe UI", 11);
         sidebarPanel.Controls.Add(dashboardButton);
         Label dashboardTitle = new Label();
-        dashboardTitle.Text = "Dashboard Overview";
+        dashboardTitle.Text = isITAdmin ? "Dashboard Overview" : "My Dashboard";
         dashboardTitle.Font = new Font("Segoe UI", 22, FontStyle.Bold);
         dashboardTitle.ForeColor = Color.FromArgb(25,40,65);
         dashboardTitle.Location = new Point(260, 55);
         dashboardTitle.AutoSize = true;
         Controls.Add(dashboardTitle);
         Label dashboardSubtitle = new Label();
-        dashboardSubtitle.Text = "ScottishGlen Asset Tracking System";
+        dashboardSubtitle.Text = isITAdmin ? "ScottishGlen Asset Tracking System" : "Your assigned hardware and linked software";
         dashboardSubtitle.Font = new Font("Segoe UI", 11, FontStyle.Regular);
         dashboardSubtitle.ForeColor = Color.FromArgb(110, 120, 135);
         dashboardSubtitle.Location = new Point(262, 105);
@@ -76,7 +82,7 @@ public partial class DashboardForm: Form{
         addNewAssetButton.Cursor = Cursors.Hand;
         Controls.Add(addNewAssetButton);
         Button AssetButton = new Button();
-        AssetButton.Text = "Assets";
+        AssetButton.Text = isITAdmin ? "Assets" : "MyAssets";
         AssetButton.Location = new Point(20, 165);
         AssetButton.Size = new Size (180, 45);
         AssetButton.FlatStyle = FlatStyle.Flat;
@@ -86,7 +92,7 @@ public partial class DashboardForm: Form{
         AssetButton.Font = new Font("Segoe UI", 11);
         sidebarPanel.Controls.Add(AssetButton);
         Button softwareButton = new Button();
-        softwareButton.Text = "Software";
+        softwareButton.Text = isITAdmin ?"Software" : "My Software";
         softwareButton.Location = new Point(20, 220);
         softwareButton.Size = new Size (180, 45);
         softwareButton.FlatStyle = FlatStyle.Flat;
@@ -96,7 +102,7 @@ public partial class DashboardForm: Form{
         softwareButton.Font = new Font("Segoe UI", 11);
         softwareButton.Cursor = Cursors.Hand;
         softwareButton.Click +=(sender,e) =>{
-            using var form = new SoftwareManagementForm(_softwareService, _assetService, _assetSoftwareService);
+            using var form = new SoftwareManagementForm(_softwareService, _assetService, _assetSoftwareService, _accessPolicy);
             form.ShowDialog();
         };
         sidebarPanel.Controls.Add(softwareButton);
@@ -110,11 +116,9 @@ public partial class DashboardForm: Form{
         EmployeeButton.ForeColor = Color.White;
         EmployeeButton.Font = new Font("Segoe UI", 11);
         EmployeeButton.Click += (sender, e) =>{
-              using(EmployeeManagementForm employeeManagementForm = new EmployeeManagementForm(_dbContext)){
-                employeeManagementForm.ShowDialog();
-              }
-            
-        
+            _accessPolicy.RequireITAdmin();
+              using var form = new EmployeeManagementForm(_dbContext);
+              form.ShowDialog();
         };
         sidebarPanel.Controls.Add(EmployeeButton);
         Button DepartmentButton = new Button();
@@ -128,8 +132,9 @@ public partial class DashboardForm: Form{
         DepartmentButton.Font = new Font("Segoe UI", 11);
         DepartmentButton.Click += (sender, e) =>
         {
-            DepartmentsForm departmentsForm = new DepartmentsForm(_dbContext);
-            departmentsForm.ShowDialog();
+            _accessPolicy.RequireITAdmin();
+            using var form = new DepartmentsForm(_dbContext);
+            form.ShowDialog();
         };
         sidebarPanel.Controls.Add(DepartmentButton);
         Panel sessionPanel = new Panel();
@@ -183,7 +188,7 @@ public partial class DashboardForm: Form{
         Controls.Add(cardBorder);
         cardBorder.SendToBack();
         Label totalAssetsLabel = new Label();
-        totalAssetsLabel.Text = "TOTAL ASSETS";
+        totalAssetsLabel.Text = isITAdmin ? "TOTAL ASSETS" : "MY ASSETS";
         totalAssetsLabel.Font = new Font("Segoe UI", 10, FontStyle.Regular);
         totalAssetsLabel.ForeColor = Color.FromArgb(110, 120, 135);
         totalAssetsLabel.Location = new Point(25, 25);
@@ -209,14 +214,14 @@ public partial class DashboardForm: Form{
         Controls.Add(totalEmployeesCardBorder);
         totalEmployeesCardBorder.SendToBack();
         Label totalEmployeesLabel = new Label();
-        totalEmployeesLabel.Text = "TOTAL EMPLOYEES";
+        totalEmployeesLabel.Text = isITAdmin ? "TOTAL EMPLOYEES" : "MY SOFTWARE";
         totalEmployeesLabel.Font = new Font("Segoe UI", 10, FontStyle.Regular);
         totalEmployeesLabel.ForeColor = Color.FromArgb(110, 120, 135);
         totalEmployeesLabel.Location = new Point(25, 25);
         totalEmployeesLabel.AutoSize = true;
         totalEmployeesCard.Controls.Add(totalEmployeesLabel); 
         Label totalEmployeesNumber = new Label();
-        totalEmployeesNumber.Text = totalEmployees.ToString();
+        totalEmployeesNumber.Text = secondaryCount.ToString();
         totalEmployeesNumber.Font = new Font("Segoe UI", 26, FontStyle.Bold);
         totalEmployeesNumber.ForeColor = Color.FromArgb(25, 40, 65);
         totalEmployeesNumber.Location = new Point(25, 55);
@@ -275,14 +280,14 @@ public partial class DashboardForm: Form{
         assignedAssetsNumber.AutoSize = true;
         assignedAssetsCard.Controls.Add(assignedAssetsNumber);
         Label recentAssetsTitle = new Label();
-        recentAssetsTitle.Text = "Recently Added Assets";
+        recentAssetsTitle.Text = isITAdmin ? "Recently Added Assets":"My Recent Assets";
         recentAssetsTitle.Font = new Font("Segoe UI", 16, FontStyle.Bold);
         recentAssetsTitle.ForeColor = Color.FromArgb(25, 40, 65);
         recentAssetsTitle.Location = new Point(260, 365);
         recentAssetsTitle.AutoSize = true;
         Controls.Add(recentAssetsTitle);
         Label recentAssetsSubtitle = new Label();
-        recentAssetsSubtitle.Text = "The five most recently registered assets";
+        recentAssetsSubtitle.Text = isITAdmin ? "The five most recently registered assets" : "Up to five recently registered assets assigned to you";
         recentAssetsSubtitle.Font = new Font("Segoe UI", 10, FontStyle.Regular);
         recentAssetsSubtitle.ForeColor = Color.FromArgb(110, 120, 135);
         recentAssetsSubtitle.Location = new Point(262, 400);
@@ -290,7 +295,7 @@ public partial class DashboardForm: Form{
         Controls.Add(recentAssetsSubtitle);
         DataGridView recentAssetsTable = new DataGridView();
         recentAssetsTable.Location = new Point(260, 440);
-        recentAssetsTable.Size = new Size(1200, 140);
+        recentAssetsTable.Size = new Size(1200, 210);
         recentAssetsTable.BackgroundColor = Color.White;
         recentAssetsTable.BorderStyle = BorderStyle.FixedSingle;
         recentAssetsTable.ReadOnly = true;
@@ -322,14 +327,25 @@ public partial class DashboardForm: Form{
             })
             .ToList();
         Controls.Add(recentAssetsTable);
+        addNewAssetButton.Visible = isITAdmin;
+        EmployeeButton.Visible = isITAdmin;
+        DepartmentButton.Visible = isITAdmin;
+        totalDepartmentsCard.Visible = isITAdmin;
+        totalDepartmentsCardBorder.Visible = isITAdmin;
+        assignedAssetsCard.Visible = isITAdmin;
+        assignedAssetsCardBorder.Visible = isITAdmin;
          AssetButton.Click += (sender, e)=>
         {
-            AssetManagementForm assetManagementForm = new AssetManagementForm(_assetService);
-            assetManagementForm.ShowDialog();
+            if(_accessPolicy.IsITAdmin){
+                using var form = new AssetManagementForm(_assetService, _accessPolicy);
+                form.ShowDialog();
+            }else{using var form = new AssetsForm(_assetService, _accessPolicy);
+                form.ShowDialog();}
         };
         addNewAssetButton.Click += (sender, e) =>
         {
-            AddAssetForm addAssetForm = new AddAssetForm(_assetService, new HardwareInfoProvider());
+            _accessPolicy.RequireITAdmin();
+            using var addAssetForm = new AddAssetForm(_assetService, new HardwareInfoProvider());
             addAssetForm.ShowDialog();
             totalAssetsNumber.Text = _assetService
                 .GetTotalAssetCount().ToString();

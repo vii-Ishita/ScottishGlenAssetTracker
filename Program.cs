@@ -37,7 +37,7 @@ static class Program
             IAssetService assetService = new AssetService(dbContext, accessPolicy);
             ISoftwareService softwareService = new SoftwareService(dbContext, accessPolicy);
             IAssetSoftwareService assetSoftwareService = new AssetSoftwareService(dbContext, accessPolicy);
-            using var dashboardForm = new DashboardForm(dbContext, assetService, softwareService, assetSoftwareService, sessionContext);
+            using var dashboardForm = new DashboardForm(dbContext, assetService, softwareService, assetSoftwareService, sessionContext, accessPolicy);
             dashboardForm.ShowDialog();
             if(sessionContext.IsAuthenticated){
                 sessionContext.EndSession();
