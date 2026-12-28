@@ -1,8 +1,10 @@
 using System;
 using ScottishGlenApp.Models;
 using System.Drawing;
+using Microsoft.EntityFrameworkCore;
 using System.Windows.Forms;
 using ScottishGlenApp.Data;
+using ScottishGlenApp.Services;
 using System.Linq;
 using ScottishGlenApp;
 
@@ -11,9 +13,12 @@ namespace ScottishGlenApp
     public class EditEmployeeForm : Form
     {
         private readonly ScottishGlenDbContext _dbContext;
-        public EditEmployeeForm(ScottishGlenDbContext dbContext)
+        private readonly IAccessPolicy _accessPolicy;
+        public EditEmployeeForm(ScottishGlenDbContext dbContext, IAccessPolicy accessPolicy)
        {
         _dbContext = dbContext;
+        _accessPolicy = accessPolicy;
+        _accessPolicy.RequireITAdmin();
         Text = "ScottishGlen - Edit Employee Information";
         Size = new Size(900, 700);
         StartPosition = FormStartPosition.CenterScreen;
@@ -40,8 +45,16 @@ namespace ScottishGlenApp
         employeeComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
         Controls.Add(employeeComboBox);
         var employees = _dbContext.Employees
+            .AsNoTracking()
             .OrderBy(e => e.firstName)
             .ThenBy(e => e.lastName)
+            .Select(e => new Employee{
+                employeeID = e.employeeID,
+                firstName = e.firstName,
+                lastName = e.lastName,
+                email = e.email,
+                departmentID = e.departmentID
+            })
             .ToList();
         employeeComboBox.DataSource = employees;
         employeeComboBox.DisplayMember = "FullName";
@@ -131,6 +144,13 @@ namespace ScottishGlenApp
         Controls.Add(saveButton);
         saveButton.Click += (sender, e)=>
         {
+            if(!_accessPolicy.IsITAdmin){
+            MessageBox.Show("You do not have permission to perform this action.",
+            "Access Denied",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Warning);
+            return;
+            }
             if(employeeComboBox.SelectedItem is not Employee selectedEmployee){
                 MessageBox.Show("Please select an employee.");
                 return;
@@ -158,12 +178,26 @@ namespace ScottishGlenApp
                 return;
 
             }
+            if (selectedEmployee.employeeID == _accessPolicy.CurrentEmployeeID && (int) departmentComboBox.SelectedValue! !=selectedEmployee.departmentID){
+                MessageBox.Show("You cannot change your own department while signed in.",
+                "Action Restricted",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+                return;
+            }
             try{
-                selectedEmployee.firstName = firstName;
-                selectedEmployee.lastName = lastName;
-                selectedEmployee.email = email;
-                selectedEmployee.departmentID = (int)departmentComboBox.SelectedValue;
-                _dbContext.SaveChanges();
+                int departmentID = (int)departmentComboBox.SelectedValue!;
+                int updatedRows = _dbContext.Employees 
+                    .Where(e=> e.employeeID == selectedEmployee.employeeID)
+                    .ExecuteUpdate(setters => setters
+                        .SetProperty( e => e.firstName, firstName)
+                        .SetProperty(e => e.lastName, lastName)
+                        .SetProperty(e => e.email, email)
+                        .SetProperty(e => e.departmentID, departmentID));
+                if (updatedRows == 0){
+                    MessageBox.Show("The selected employee could not be found.");
+                    return;
+                }
 
                 MessageBox.Show(
                     "Employee updates successfully!",

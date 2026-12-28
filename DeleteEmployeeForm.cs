@@ -2,14 +2,19 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using ScottishGlenApp.Data;
+using Microsoft.EntityFrameworkCore;
 using ScottishGlenApp;
+using ScottishGlenApp.Services;
 using System.Linq;
 
 public class DeleteEmployeeForm : Form{
     private readonly ScottishGlenDbContext _dbContext;
-    public DeleteEmployeeForm(ScottishGlenDbContext dbContext)
+    private readonly IAccessPolicy _accessPolicy;
+    public DeleteEmployeeForm(ScottishGlenDbContext dbContext, IAccessPolicy accessPolicy)
     {
         _dbContext = dbContext;
+        _accessPolicy = accessPolicy;
+        _accessPolicy.RequireITAdmin();
         Text = "ScottishGlen - Delete Employee";
         Size = new Size(900, 700);
         StartPosition = FormStartPosition.CenterScreen;
@@ -59,12 +64,32 @@ public class DeleteEmployeeForm : Form{
         Controls.Add(deleteButton);
         deleteButton.Click += (sender, e)=>
         {
+            if(!accessPolicy.IsITAdmin){
+            MessageBox.Show("You do not have permission to perform this action.",
+            "Access Denied",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Warning);
+            return;
+            }
             if(employeeDropdown.SelectedValue is not int selectedEmployeeID){
                 MessageBox.Show("Please select an employee to delete.");
                 return;
             }
+            if(selectedEmployeeID == _accessPolicy.CurrentEmployeeID){
+                MessageBox.Show("You cannot delete your own account while signed in",
+                "Action Restricted",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+                return;
+            }
             var employee = _dbContext.Employees
-                .FirstOrDefault(e=>e.employeeID == selectedEmployeeID);
+                .Where(e => e.employeeID == selectedEmployeeID)
+                .Select(e=> new{
+                    e.employeeID,
+                    e.firstName,
+                    e.lastName
+                })
+                .FirstOrDefault();
             if(employee == null){
                 MessageBox.Show("The selected employee could not be found");
                 return;
@@ -80,8 +105,22 @@ public class DeleteEmployeeForm : Form{
                 return;
             }
              try{
-                _dbContext.Employees.Remove(employee);
-                _dbContext.SaveChanges();
+                if (_dbContext.Assets.Any(a=>a.employeeID == selectedEmployeeID)){
+                    MessageBox.Show(
+                        "This employee has assigned assets. Please reassign their assets before deleting them.",
+                        "Deletion Restricted",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+                    return;
+                }
+                int deletedRows = _dbContext.Employees
+                    .Where(e => e.employeeID == selectedEmployeeID)
+                    .ExecuteDelete();
+                if(deletedRows == 0){
+                    MessageBox.Show("The selected employee could not be found.");
+                    return;
+                }
                 MessageBox.Show(
                     "Employee deleted successfully!",
                     "Success",

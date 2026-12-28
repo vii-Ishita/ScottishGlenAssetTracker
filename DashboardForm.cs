@@ -117,7 +117,7 @@ public partial class DashboardForm: Form{
         EmployeeButton.Font = new Font("Segoe UI", 11);
         EmployeeButton.Click += (sender, e) =>{
             _accessPolicy.RequireITAdmin();
-              using var form = new EmployeeManagementForm(_dbContext);
+              using var form = new EmployeeManagementForm(_dbContext, _accessPolicy);
               form.ShowDialog();
         };
         sidebarPanel.Controls.Add(EmployeeButton);
@@ -133,7 +133,7 @@ public partial class DashboardForm: Form{
         DepartmentButton.Click += (sender, e) =>
         {
             _accessPolicy.RequireITAdmin();
-            using var form = new DepartmentsForm(_dbContext);
+            using var form = new DepartmentsForm(_dbContext, _accessPolicy);
             form.ShowDialog();
         };
         sidebarPanel.Controls.Add(DepartmentButton);

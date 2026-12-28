@@ -2,6 +2,7 @@ using System.Management;
 using System.Net;
 using System.Net.Sockets;
 using ScottishGlenApp.Data;
+using ScottishGlenApp.Services;
 using ScottishGlenApp.Models;
 using System.Linq;
 namespace ScottishGlenApp;
@@ -9,10 +10,13 @@ namespace ScottishGlenApp;
 public partial class AddEmployeeForm : Form
 {
     private readonly ScottishGlenDbContext _dbContext;
-    public AddEmployeeForm(ScottishGlenDbContext dbContext)
+    private readonly IAccessPolicy _accessPolicy;
+    public AddEmployeeForm(ScottishGlenDbContext dbContext, IAccessPolicy accessPolicy)
     {
 
         _dbContext = dbContext;
+        _accessPolicy = accessPolicy;
+        _accessPolicy.RequireITAdmin();
         Text = "ScottishGlen - Add Employee";
         Size = new Size(750, 700);
         StartPosition = FormStartPosition.CenterScreen;
@@ -94,7 +98,13 @@ public partial class AddEmployeeForm : Form
         saveEmployeeButton.Location = new Point (220, 390);
         Controls.Add(saveEmployeeButton);
         saveEmployeeButton.Click += (sender, e)=>
-        {
+        {   if(!_accessPolicy.IsITAdmin){
+            MessageBox.Show("You do not have permission to perform this action.",
+            "Access Denied",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Warning);
+            return;
+        }
            string firstName = firstNameTextBox.Text.Trim();
            string lastName = lastNameTextBox.Text.Trim();
            string email = emailTextBox.Text.Trim();

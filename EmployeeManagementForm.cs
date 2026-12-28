@@ -1,14 +1,18 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using ScottishGlenApp.Services;
 using ScottishGlenApp.Data;
 using ScottishGlenApp;
 
 public class EmployeeManagementForm : Form{
     private readonly ScottishGlenDbContext _dbContext;
-    public EmployeeManagementForm(ScottishGlenDbContext dbContext)
+    private readonly IAccessPolicy _accessPolicy;
+    public EmployeeManagementForm(ScottishGlenDbContext dbContext, IAccessPolicy accessPolicy)
     {
         _dbContext = dbContext;
+        _accessPolicy = accessPolicy;
+        _accessPolicy.RequireITAdmin();
         Text = "ScottishGlen - Employee Management";
         Size = new Size(1200, 750);
         StartPosition = FormStartPosition.CenterScreen;
@@ -43,7 +47,7 @@ public class EmployeeManagementForm : Form{
         addEmployeeCard.Controls.Add(addEmployeeDescription);
         EventHandler openAddEmployee = (sender, e) =>
         {
-            using (AddEmployeeForm addEmployeeForm = new AddEmployeeForm(_dbContext)){
+            using (AddEmployeeForm addEmployeeForm = new AddEmployeeForm(_dbContext, _accessPolicy)){
                 addEmployeeForm.ShowDialog();
             }
     
@@ -74,7 +78,7 @@ public class EmployeeManagementForm : Form{
         editEmployeeCard.Controls.Add(editEmployeeDescription);
         EventHandler openEditEmployee = (sender, e)=>
         {
-            using (EditEmployeeForm editEmployeeForm = new EditEmployeeForm(_dbContext)){
+            using (EditEmployeeForm editEmployeeForm = new EditEmployeeForm(_dbContext, _accessPolicy)){
                 editEmployeeForm.ShowDialog();
             }
         };
@@ -104,7 +108,7 @@ public class EmployeeManagementForm : Form{
         deleteEmployeeCard.Controls.Add(deleteEmployeeDescription);
         EventHandler openDeleteEmployee = (sender, e)=>
         {
-            using (DeleteEmployeeForm deleteEmployeeForm = new DeleteEmployeeForm(_dbContext)){
+            using (DeleteEmployeeForm deleteEmployeeForm = new DeleteEmployeeForm(_dbContext, _accessPolicy)){
                 deleteEmployeeForm.ShowDialog();
             }
         };

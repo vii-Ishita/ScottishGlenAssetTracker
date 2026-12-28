@@ -2,15 +2,19 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using ScottishGlenApp.Data;
+using ScottishGlenApp.Services;
 using System.Linq;
 
 namespace ScottishGlenApp
 {
 public class DepartmentsForm : Form{
     private readonly ScottishGlenDbContext _dbContext;
-    public DepartmentsForm(ScottishGlenDbContext dbContext)
+    private readonly IAccessPolicy _accessPolicy;
+    public DepartmentsForm(ScottishGlenDbContext dbContext, IAccessPolicy accessPolicy)
     {
         _dbContext = dbContext;
+        _accessPolicy = accessPolicy;
+        _accessPolicy.RequireITAdmin();
         Text = "ScottishGlen - Departments";
         Size = new Size(900, 650);
         StartPosition = FormStartPosition.CenterScreen;
