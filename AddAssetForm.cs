@@ -1,6 +1,7 @@
 using ScottishGlenApp.Services;
 using Microsoft.EntityFrameworkCore;
 using ScottishGlenApp.Models;
+using ScottishGlenApp.Validation;
 namespace ScottishGlenApp;
 
 public partial class AddAssetForm : Form
@@ -126,14 +127,16 @@ public partial class AddAssetForm : Form
                 control.Left = 220;
             }
         }
+        ErrorProvider errorProvider = new ErrorProvider();
+        errorProvider.ContainerControl=this;
+        errorProvider.BlinkStyle = ErrorBlinkStyle.NeverBlink;
+        Disposed += (sender, e) => errorProvider.Dispose();
         //Validate the employee selection and handle saving a new asset
         saveAssetButton.Click += (sender, e)=>
         {
-            if(employeeComboBox.SelectedItem==null){
-                MessageBox.Show("Please select an employee.");
-                return;
-            }
-            int selectedEmployeeID = (int)employeeComboBox.SelectedValue!;
+            errorProvider.Clear();
+            int selectedEmployeeID = employeeComboBox.SelectedValue
+                is int selectedID ? selectedID : 0;
             Asset newAsset = new Asset();
             newAsset.systemName = systemNameTextBox.Text;
             newAsset.model=modelTextBox.Text;
@@ -147,6 +150,32 @@ public partial class AddAssetForm : Form
             }
             newAsset.notes = notesTextBox.Text;
             newAsset.employeeID = selectedEmployeeID;
+            var errors = AssetValidator.Validate(
+                newAsset.systemName,
+                newAsset.model,
+                newAsset.manufacturer,
+                newAsset.type,
+                newAsset.ipAddress,
+                newAsset.purchaseDate,
+                newAsset.employeeID
+            );
+            if(errors.TryGetValue("SystemName", out var systemNameError))
+                errorProvider.SetError(systemNameTextBox, systemNameError);
+            if(errors.TryGetValue("Model", out var modelError))
+                errorProvider.SetError(modelTextBox, modelError);
+            if(errors.TryGetValue("Manufacurer", out var manufacturerError))
+                errorProvider.SetError(manufacturerTextBox, manufacturerError);
+            if(errors.TryGetValue("Type", out var typeError))
+                errorProvider.SetError(typeTextBox, typeError);
+            if(errors.TryGetValue("IPAddress", out var ipError))
+                errorProvider.SetError(ipAddressTextBox, ipError);
+            if(errors.TryGetValue("PurchaseDate", out var dateError))
+                errorProvider.SetError(purchaseDatePicker, dateError);
+            if(errors.TryGetValue("Employee", out var employeeError))
+                errorProvider.SetError(employeeComboBox, employeeError);
+            if(errors.Count > 0){
+                return;
+            }
             //Save the asset to the database and display the result
             try{
                 _assetService.AddAsset(newAsset);
@@ -160,6 +189,12 @@ public partial class AddAssetForm : Form
                     MessageBoxIcon.Error
                 );
             }
+             catch(ArgumentException ex){
+                MessageBox.Show(ex.Message,
+                "Validation Failed",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            }
 
         };
         //Load employees from the database into the assignment dropdown
@@ -167,10 +202,16 @@ public partial class AddAssetForm : Form
         employeeComboBox.DataSource = employees;
         employeeComboBox.DisplayMember = "FullName";
         employeeComboBox.ValueMember = "employeeID";
+        employeeComboBox.SelectedIndex = -1;
         //Automatically retireve the computer's model, manufacturer and system type
        modelTextBox.Text = _hardwareInfoProvider.GetModel();
        manufacturerTextBox.Text = _hardwareInfoProvider.GetManufacturer();
        typeTextBox.Text = _hardwareInfoProvider.GetSystemType();
        ipAddressTextBox.Text = _hardwareInfoProvider.GetIPAddress();
+       systemNameTextBox.ReadOnly = !string.IsNullOrWhiteSpace(systemNameTextBox.Text);
+       modelTextBox.ReadOnly = !string.IsNullOrWhiteSpace(modelTextBox.Text) && modelTextBox.Text != "Unknown";
+       manufacturerTextBox.ReadOnly = !string.IsNullOrWhiteSpace(manufacturerTextBox.Text) && manufacturerTextBox.Text != "Unknown";
+       typeTextBox.ReadOnly = !string.IsNullOrWhiteSpace(typeTextBox.Text) && typeTextBox.Text !="Unknown";
+       ipAddressTextBox.ReadOnly =!string.IsNullOrWhiteSpace(ipAddressTextBox.Text);
     }
 }

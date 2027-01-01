@@ -16,7 +16,14 @@ public static class InputValidator{
         return email.Length <=255 && 
         MailAddress.TryCreate(email, out var address) && address.Address == email;
     }
-    public static bool IsValidPurcahseDate(DateTime? purchaseDate){
+    public static bool IsValidIPAddress(string? ipAddress){
+        if(string.IsNullOrWhiteSpace(ipAddress)){
+            return true;
+        }
+        return ipAddress.Length <=45 &&
+            IPAddress.TryParse(ipAddress, out _);
+    }
+    public static bool IsValidPurchaseDate(DateTime? purchaseDate){
         return !purchaseDate.HasValue || purchaseDate.Value.Date <= DateTime.Today;
     }
 }

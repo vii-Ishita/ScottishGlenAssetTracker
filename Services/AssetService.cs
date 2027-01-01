@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ScottishGlenApp.Data;
 using ScottishGlenApp.Models;
+using ScottishGlenApp.Validation;
 namespace ScottishGlenApp.Services;
 public class AssetService : IAssetService
 {
@@ -10,6 +11,25 @@ public class AssetService : IAssetService
     {
         _dbContext = dbContext;
         _accessPolicy = accessPolicy;
+    }
+    private void ValidateAsset(Asset asset){
+        ArgumentNullException.ThrowIfNull(asset);
+        var errors = AssetValidator.Validate(
+            asset.systemName,
+            asset.model,
+            asset.manufacturer,
+            asset.type,
+            asset.ipAddress,
+            asset.purchaseDate,
+            asset.employeeID
+        );
+        if(errors.Count >0){
+            throw new ArgumentException(string.Join(Environment.NewLine, errors.Values));
+
+        }
+        if(!_dbContext.Employees.Any(e=> e.employeeID == asset.employeeID)){
+            throw new ArgumentException("The selected employee does not exist.");
+        }
     }
     private IQueryable<Asset> GetAccessibleAssets(){
         var query = _dbContext.Assets.AsNoTracking();
@@ -21,6 +41,7 @@ public class AssetService : IAssetService
     }
     public void AddAsset (Asset asset){
         _accessPolicy.RequireITAdmin();
+        ValidateAsset (asset);
         try{
             _dbContext.Assets.Add(asset);
             _dbContext.SaveChanges();
@@ -43,6 +64,7 @@ public class AssetService : IAssetService
     }
     public void UpdateAsset(Asset asset){
         _accessPolicy.RequireITAdmin();
+        ValidateAsset(asset);
         var existingAsset = _dbContext.Assets
             .FirstOrDefault(a => a.assetID == asset.assetID);
             if (existingAsset == null){

@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using ScottishGlenApp.Services;
+using ScottishGlenApp.Validation;
 using Microsoft.EntityFrameworkCore;
 using ScottishGlenApp;
 
@@ -176,14 +177,32 @@ public class EditAssetForm : Form{
         saveButton.Size = new Size(200, 50);
         saveButton.Cursor = Cursors.Hand;
         Controls.Add(saveButton);
+        ErrorProvider errorProvider = new ErrorProvider();
+        errorProvider.ContainerControl = this;
+        errorProvider.BlinkStyle = ErrorBlinkStyle.NeverBlink;
+        Disposed +=(sender, e) => errorProvider.Dispose();
+        void UpdateHardwareFieldAccess(){
+            var errors = AssetValidator.Validate(
+                systemNameTextBox.Text,
+                modelTextBox.Text,
+                manufacturerTextBox.Text,
+                typeTextBox.Text,
+                ipAddressTextBox.Text,
+                null,
+                0
+            );
+            systemNameTextBox.ReadOnly = !errors.ContainsKey("SystemName");
+            modelTextBox.ReadOnly = !errors.ContainsKey("Model");
+            manufacturerTextBox.ReadOnly = !errors.ContainsKey("Manufacturer");
+            typeTextBox.ReadOnly = !errors.ContainsKey("Type");
+            ipAddressTextBox.ReadOnly = !errors.ContainsKey("IPAddress")
+            && !string.IsNullOrWhiteSpace(ipAddressTextBox.Text);
+        }
         saveButton.Click += (sender, e)=>
         {
+            errorProvider.Clear();
             if(assetDropdown.SelectedValue is not int selectedAssetID){
-                MessageBox.Show("Please select an asset.");
-                return;
-            }
-            if(string.IsNullOrWhiteSpace(systemNameTextBox.Text)){
-                MessageBox.Show("System Name cannot be empty.");
+                errorProvider.SetError(assetDropdown, "Please select an asset.");
                 return;
             }
             var asset = _assetService.GetAssetById(selectedAssetID);
@@ -198,9 +217,35 @@ public class EditAssetForm : Form{
             asset.ipAddress = ipAddressTextBox.Text.Trim();
             asset.purchaseDate = purchaseDatePicker.Checked ? purchaseDatePicker.Value.Date:null;
             asset.notes = notesTextBox.Text.Trim();
-            if(employeeDropdown.SelectedValue is int employeeID){
-                asset.employeeID = employeeID;
-            } try{
+            asset.employeeID = employeeDropdown.SelectedValue is int employeeID ? employeeID : 0;
+            var errors = AssetValidator.Validate(
+                asset.systemName,
+                asset.model,
+                asset.manufacturer,
+                asset.type,
+                asset.ipAddress,
+                asset.purchaseDate,
+                asset.employeeID
+            );
+            foreach(var error in errors){
+                Control? control = error.Key switch{
+                    "SystemName" => systemNameTextBox,
+                    "Model" => modelTextBox,
+                    "Manufacturer" => manufacturerTextBox,
+                    "Type" => typeTextBox,
+                    "IPAddress" => ipAddressTextBox,
+                    "PurchaseDate" => purchaseDatePicker,
+                    "Employee" => employeeDropdown,
+                    _=> null
+                };
+                if(control !=null){
+                    errorProvider.SetError(control, error.Value);
+                }
+            }
+                if(errors.Count>0){
+                    return;
+                }
+            try{
                 saveButton.Enabled = false;
                 _assetService.UpdateAsset(asset);
                 MessageBox.Show(
@@ -228,6 +273,12 @@ public class EditAssetForm : Form{
                     MessageBoxIcon.Warning
                 );
             }
+            catch(ArgumentException ex){
+                MessageBox.Show(ex.Message,
+                "Validation Failed",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            }
             finally{
                 if(!IsDisposed && DialogResult != DialogResult.OK){
                     saveButton.Enabled = true;
@@ -237,6 +288,7 @@ public class EditAssetForm : Form{
 
         assetDropdown.SelectedIndexChanged += (sender, e) =>
         {
+            errorProvider.Clear();
             if(assetDropdown.SelectedValue is int selectedAssetID){
                 var selectedAsset = _assetService.GetAssetById(selectedAssetID);
                 if (selectedAsset != null){
@@ -251,6 +303,7 @@ public class EditAssetForm : Form{
                     if (selectedAsset.purchaseDate.HasValue){
                         purchaseDatePicker.Value = selectedAsset.purchaseDate.Value;
                     }
+                    UpdateHardwareFieldAccess();
 
                 }
             }
@@ -269,7 +322,7 @@ public class EditAssetForm : Form{
                 if (initialAsset.purchaseDate.HasValue){
                     purchaseDatePicker.Value = initialAsset.purchaseDate.Value;
                 }
-
+                UpdateHardwareFieldAccess();
             }
 
         }

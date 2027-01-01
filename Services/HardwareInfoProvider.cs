@@ -24,7 +24,12 @@ public class HardwareInfoProvider : IHardwareInfoProvider
             using var searcher = new ManagementObjectSearcher($"SELECT {propertyName} FROM Win32_ComputerSystem");
             using var results = searcher.Get();
             foreach (ManagementObject computer in results){
-                return computer[propertyName]?.ToString()?? "Unknown";
+            using (computer){
+                string? value = computer[propertyName]?.ToString()?.Trim();
+                return string.IsNullOrWhiteSpace(value)
+                    ? "Unknown"
+                    :value;
+            }
 
             }
         }
@@ -49,10 +54,10 @@ public class HardwareInfoProvider : IHardwareInfoProvider
             }
             catch (SocketException)
             {
-                return "Unknown";
+                return string.Empty;
 
             }
-            return "Unknown";
+            return string.Empty;
         }
  }
  
