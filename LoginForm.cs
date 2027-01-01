@@ -1,4 +1,5 @@
 using ScottishGlenApp.Services;
+using ScottishGlenApp.Validation;
 namespace ScottishGlenApp;
 public class LoginForm: Form{
     private readonly IAuthService _authService;
@@ -7,6 +8,7 @@ public class LoginForm: Form{
     private readonly TextBox passwordTextBox = new TextBox();
     private readonly Button loginButton = new Button();
     private readonly Label errorLabel = new Label();
+    private readonly ErrorProvider errorProvider = new ErrorProvider();
     private bool isLoggingIn = false;
     public LoginForm(IAuthService authService, SessionContext sessionContext){
         _authService = authService;
@@ -143,6 +145,31 @@ public class LoginForm: Form{
         loginButton.Cursor = Cursors.Hand;
         loginButton.TabIndex = 3;
         loginPanel.Controls.Add(loginButton);
+        Disposed +=(sender, e) => errorProvider.Dispose();
+        emailTextBox.TextChanged += (sender, e) =>{
+            errorProvider.SetError(emailTextBox, "");
+            errorLabel.Visible = false;
+        };
+        passwordTextBox.TextChanged +=(sender, e)=>{
+            errorProvider.SetError(passwordTextBox, "");
+            if(!isLoggingIn){
+                errorLabel.Visible = false;
+            }
+        };
+        errorProvider.ContainerControl = this;
+        errorProvider.BlinkStyle = ErrorBlinkStyle.NeverBlink;
+        Disposed += (sender, e) => errorProvider.Dispose();
+        emailTextBox.TextChanged += (sender, e) =>
+        {
+            errorProvider.SetError(emailTextBox, "");
+            errorLabel.Visible = false;
+        };
+        passwordTextBox.TextChanged += (sender, e) =>{
+            errorProvider.SetError(passwordTextBox, " ");
+            if(!isLoggingIn){
+                errorLabel.Visible = false;
+            }
+        };
         AcceptButton = loginButton;
         loginButton.Click += LoginButton_Click;
     }
@@ -153,11 +180,27 @@ public class LoginForm: Form{
         string email = emailTextBox.Text.Trim();
         string password = passwordTextBox.Text;
         errorLabel.Visible = false;
-        if (string.IsNullOrWhiteSpace(email)|| string.IsNullOrEmpty(password)){
-            errorLabel.Text = "Please enter your email and password.";
-            errorLabel.Visible = true;
+        errorProvider.Clear();
+        var errors = LoginValidator.Validate(email, password);
+        foreach(var error in errors){
+            Control? control = error.Key switch{
+                "Email" => emailTextBox,
+                "Password" => passwordTextBox,
+                _=> null
+            };
+            if(control !=null){
+                errorProvider.SetError(control, error.Value);
+            }
+        }
+        if(errors.Count > 0){
+            if(errors.ContainsKey("Email")){
+                emailTextBox.Focus();
+            }else{
+                passwordTextBox.Focus();
+            }
             return;
-        }try{
+        }
+        try{
             isLoggingIn = true;
             loginButton.Enabled = false;
             emailTextBox.Enabled = false;

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ScottishGlenApp.Data;
 using ScottishGlenApp.DTOs;
+using ScottishGlenApp.Validation;
 namespace ScottishGlenApp.Services;
 public class AuthService:IAuthService{
     private readonly ScottishGlenDbContext _context;
@@ -11,14 +12,11 @@ public class AuthService:IAuthService{
 
     }
     public AuthenticatedUserDto? Authenticate(string email, string password){
-        if(string.IsNullOrWhiteSpace(email)||string.IsNullOrEmpty(password)){
-            return null;
-        }
-        email = email.Trim();
-        if (email.Length >255 || password.Length >128){
-            return null;
-
-        }
+       email = email?.Trim() ?? string.Empty;
+       var errors = LoginValidator.Validate(email,password);
+       if(errors.Count>0){
+        return null;
+       }
         var employee = _context.Employees
             .AsNoTracking()
             .Where(e=> e.email == email)
