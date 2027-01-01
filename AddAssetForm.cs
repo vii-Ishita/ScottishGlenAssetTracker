@@ -163,7 +163,7 @@ public partial class AddAssetForm : Form
                 errorProvider.SetError(systemNameTextBox, systemNameError);
             if(errors.TryGetValue("Model", out var modelError))
                 errorProvider.SetError(modelTextBox, modelError);
-            if(errors.TryGetValue("Manufacurer", out var manufacturerError))
+            if(errors.TryGetValue("Manufacturer", out var manufacturerError))
                 errorProvider.SetError(manufacturerTextBox, manufacturerError);
             if(errors.TryGetValue("Type", out var typeError))
                 errorProvider.SetError(typeTextBox, typeError);
