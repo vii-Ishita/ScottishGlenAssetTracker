@@ -15,6 +15,7 @@ static class Program
         // To customize application configuration such as set high DPI settings or default font,
         // see https://aka.ms/applicationconfiguration.
         ApplicationConfiguration.Initialize();
+        IAppLogger logger = new FileAppLogger();
         var configuration = new ConfigurationBuilder()
             .SetBasePath(AppContext.BaseDirectory);
         configuration.AddJsonFile("appsettings.Development.json", optional:false);
@@ -26,7 +27,7 @@ static class Program
         SessionContext sessionContext = new SessionContext();
         while (true){
             using (var loginContext = new ScottishGlenDbContext(optionsBuilder.Options)){
-                IAuthService authService = new AuthService(loginContext, passwordHasher);
+                IAuthService authService = new AuthService(loginContext, passwordHasher, logger);
                 using var loginForm = new LoginForm(authService, sessionContext);
                 if(loginForm.ShowDialog()!=DialogResult.OK || !sessionContext.IsAuthenticated){
                     break;
