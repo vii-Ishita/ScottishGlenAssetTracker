@@ -22,7 +22,7 @@ public static class AssetValidator{
         errors["Model"]="Model cannot exceed 100 characters.";
     }
     if(!InputValidator.IsRequired(manufacturer) ||string.Equals(manufacturer?.Trim(), "Unknown", StringComparison.OrdinalIgnoreCase)){
-        errors["Manufacturer"] = "Manufacturer is required";
+        errors["Manufacturer"] = "Please enter a valid manufacturer.";
     } else if(!InputValidator.IsWithinLength(manufacturer, 100)){
         errors["Manufacturer"]="Manufacturer cannot exceed 100 characters.";
     } if(!InputValidator.IsRequired(type)||string.Equals(type?.Trim(), "Unknown",StringComparison.OrdinalIgnoreCase)){
