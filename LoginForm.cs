@@ -8,11 +8,13 @@ public class LoginForm: Form{
     private readonly TextBox passwordTextBox = new TextBox();
     private readonly Button loginButton = new Button();
     private readonly Label errorLabel = new Label();
+    private readonly IAppLogger _logger;
     private readonly ErrorProvider errorProvider = new ErrorProvider();
     private bool isLoggingIn = false;
-    public LoginForm(IAuthService authService, SessionContext sessionContext){
+    public LoginForm(IAuthService authService, SessionContext sessionContext, IAppLogger logger){
         _authService = authService;
         _sessionContext = sessionContext;
+        _logger = logger;
         InitialiseLoginForm();
     }
     private void InitialiseLoginForm(){
@@ -216,7 +218,8 @@ public class LoginForm: Form{
             DialogResult = DialogResult.OK;
 
         }
-        catch(Exception){
+        catch(Exception ex){
+            _logger.LogError("Authentication", ex);
             errorLabel.Text = "Unable to sign in. Please try again.";
             errorLabel.Visible = true;
         }
