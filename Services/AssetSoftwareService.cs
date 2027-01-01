@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using ScottishGlenApp.Data;
 using ScottishGlenApp.Models;
 using System.Collections.Generic;
+using ScottishGlenApp.Validation;
 using ScottishGlenApp.DTOs;
 namespace ScottishGlenApp.Services;
 public class AssetSoftwareService : IAssetSoftwareService{
@@ -28,6 +29,16 @@ public class AssetSoftwareService : IAssetSoftwareService{
         }
   public DateTime CreateLink(int assetID, int softwareID){
     _accessPolicy.RequireITAdmin();
+    var errors = LinkValidator.Validate(assetID, softwareID);
+    if(errors.Count >0){
+        throw new ArgumentException(string.Join(Environment.NewLine, errors.Values));
+    }
+    if(!_dbContext.Assets.Any(a=>a.assetID == assetID)){
+        throw new ArgumentException("The selected hardware no longer exists.");
+    }
+    if(!_dbContext.SoftwareAssets.Any(s=> s.softwareID == softwareID)){
+        throw new ArgumentException("The selected software no longer exists.");
+    }
     if(LinkExists(assetID, softwareID)){
         throw new InvalidOperationException(
             "This software is already linked to the selected hardware."

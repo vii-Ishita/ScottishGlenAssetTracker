@@ -4,6 +4,7 @@ using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using System.Windows.Forms;
 using ScottishGlenApp.Services;
+using ScottishGlenApp.Validation;
 namespace ScottishGlenApp;
 
 public class LinkSoftwareForm : Form{
@@ -85,15 +86,34 @@ public class LinkSoftwareForm : Form{
         linkButton.Size = new Size(200, 50);
         linkButton.Cursor = Cursors.Hand;
         Controls.Add(linkButton);
+        ErrorProvider errorProvider = new ErrorProvider();
+        errorProvider.ContainerControl = this;
+        errorProvider.BlinkStyle = ErrorBlinkStyle.NeverBlink;
+        Disposed += (sender, e) => errorProvider.Dispose();
+        hardwareDropdown.SelectedIndexChanged += (sender, e) =>{
+            errorProvider.SetError(hardwareDropdown, "");
+
+        };
+        softwareDropdown.SelectedIndexChanged += (sender, e) =>{
+            errorProvider.SetError(softwareDropdown, "");
+        };
         linkButton.Click += (sender, e)=>
         {
-            if(hardwareDropdown.SelectedValue is not int assetID ||
-                softwareDropdown.SelectedValue is not int softwareID){
-                MessageBox.Show(
-                "Please select both hardware and software.",
-                "Validation Error",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
+            errorProvider.Clear();
+            int assetID = hardwareDropdown.SelectedValue is int selectedAssetID ? selectedAssetID : 0;
+            int softwareID = softwareDropdown.SelectedValue is int selectedSoftwareID ? selectedSoftwareID : 0;
+            var errors = LinkValidator.Validate(assetID, softwareID);
+            foreach (var error in errors){
+                Control? control = error.Key switch{
+                    "AssetID" => hardwareDropdown,
+                    "SoftwareID" => softwareDropdown,
+                    _ =>null
+                };
+                if (control !=null){
+                    errorProvider.SetError(control, error.Value);
+                }
+            }
+            if(errors.Count >0){
                 return;
             }
              try{
@@ -110,12 +130,8 @@ public class LinkSoftwareForm : Form{
                 Close();
             }
             catch (InvalidOperationException){
-                MessageBox.Show(
-                    "The link could not be created. Check whether this software is already link to the selected hardware.",
-                    "Linking Failed",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-
+               errorProvider.SetError(
+                softwareDropdown, "This software is already linked to the selected hardware."
                 );
             }
             catch (DbUpdateException){
@@ -125,6 +141,18 @@ public class LinkSoftwareForm : Form{
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error
                 );
+            }
+            catch(ArgumentException ex){
+                MessageBox.Show(ex.Message,
+                "Validation Failed",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
+            }
+            catch(UnauthorizedAccessException){
+                MessageBox.Show("You do not have permission to perform this action.",
+                "Access Denied",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Warning);
             }
         };
     }   
