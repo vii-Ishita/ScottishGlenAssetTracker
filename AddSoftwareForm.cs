@@ -1,4 +1,5 @@
 using ScottishGlenApp.Services;
+using ScottishGlenApp.Validation;
 using Microsoft.EntityFrameworkCore;
 using ScottishGlenApp.Models;
 namespace ScottishGlenApp;
@@ -72,38 +73,32 @@ public class AddSoftwareForm : Form
         saveSoftwareButton.Cursor = Cursors.Hand;
         saveSoftwareButton.Location = new Point (220, 275);
         Controls.Add(saveSoftwareButton);
+        ErrorProvider errorProvider = new ErrorProvider();
+        errorProvider.ContainerControl = this;
+        errorProvider.BlinkStyle = ErrorBlinkStyle.NeverBlink;
+        Disposed +=(sender, e) => errorProvider.Dispose();
         //Validate softwared details and save the new software record
         saveSoftwareButton.Click += (sender, e)=>
         {
             string softwareName = softwareNameTextBox.Text.Trim();
             string version = versionTextBox.Text.Trim();
             string manufacturer = manufacturerTextBox.Text.Trim();
-            if (string.IsNullOrWhiteSpace(softwareName) || string.IsNullOrWhiteSpace(version) || string.IsNullOrWhiteSpace (manufacturer)){
-                MessageBox.Show("Please complete all software details.",
-                "Validation Error",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
+           errorProvider.Clear();
+           var errors = SoftwareValidator.Validate(softwareName, version, manufacturer);
+           foreach(var error in errors){
+            Control? control = error.Key switch{
+                "SoftwareName" => softwareNameTextBox,
+                "Version" => versionTextBox,
+                "Manufacturer" => manufacturerTextBox,
+                _ => null
+            };
+            if(control !=null){
+                errorProvider.SetError(control, error.Value);
+            }
+           }
+           if(errors.Count>0){
             return;
-         }
-         if (softwareName.Length > 150 || version.Length > 100 || manufacturer.Length > 100){
-            MessageBox.Show ("Software details exceed the permitted length.",
-            "Validation Error",
-            MessageBoxButtons.OK,
-            MessageBoxIcon.Warning);
-            return;
-         }
-         if (softwareName.Equals("Unknown", StringComparison.OrdinalIgnoreCase)||
-         version.Equals("Unknown", StringComparison.OrdinalIgnoreCase)||
-         manufacturer.Equals("Unknown", StringComparison.OrdinalIgnoreCase))
-         {
-            MessageBox.Show(
-                "Some details could not be detected. Please enter them manually.",
-                "Incomplete software details",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning
-            );
-            return;
-         }
+           }
          Software newSoftware = new Software();
          newSoftware.softwareName = softwareName;
          newSoftware.version = version;
@@ -125,6 +120,13 @@ public class AddSoftwareForm : Form
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error
             );
+         }
+         catch(ArgumentException ex){
+            MessageBox.Show(ex.Message, "Validation failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+         }catch(UnauthorizedAccessException){
+            MessageBox.Show("You do not have permission to perform this action", "Access Denied",
+            MessageBoxButtons.OK,
+            MessageBoxIcon.Warning);
          }
         };
     }  

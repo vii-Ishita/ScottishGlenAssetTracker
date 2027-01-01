@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Windows.Forms;
 using ScottishGlenApp.Services;
 using Microsoft.EntityFrameworkCore;
+using ScottishGlenApp.Validation;
 using ScottishGlenApp.Models;
 namespace ScottishGlenApp;
 
@@ -85,8 +86,13 @@ public class EditSoftwareForm : Form{
                 label.AutoSize=true;
             }
         }
+        ErrorProvider errorProvider = new ErrorProvider();
+        errorProvider.ContainerControl = this;
+        errorProvider.BlinkStyle = ErrorBlinkStyle.NeverBlink;
+        Disposed += (sender, e) => errorProvider.Dispose();
         softwareDropdown.SelectedIndexChanged +=(sender, e) =>
         {
+            errorProvider.Clear();
             softwareNameTextBox.Clear();
             versionTextBox.Clear();
             manufacturerTextBox.Clear();
@@ -125,40 +131,28 @@ public class EditSoftwareForm : Form{
         Controls.Add(saveButton);
         saveButton.Click += (sender, e)=>
         {
+            errorProvider.Clear();
             if(softwareDropdown.SelectedValue is not int selectedSoftwareID){
-                MessageBox.Show("Please select a software to edit.",
-                "Validation Error",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning
-                );
+                errorProvider.SetError(softwareDropdown,
+                "Please select software to edit");
                 return;
             }
             string softwareName = softwareNameTextBox.Text.Trim();
             string version = versionTextBox.Text.Trim();
             string manufacturer = manufacturerTextBox.Text.Trim();
-            if(string.IsNullOrWhiteSpace(softwareName)|| string.IsNullOrWhiteSpace(version)||string.IsNullOrWhiteSpace(manufacturer)){
-                MessageBox.Show("Please complete all software details.",
-                "Validation error",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Warning);
-                return;
+            var errors = SoftwareValidator.Validate(softwareName, version, manufacturer);
+            foreach(var error in errors){
+                Control? control = error.Key switch{
+                    "SoftwareName" => softwareNameTextBox,
+                    "Version" => versionTextBox,
+                    "Manufacturer" => manufacturerTextBox,
+                    _=> null
+                };
+                if (control != null){
+                    errorProvider.SetError(control, error.Value);
+                }
             }
-            if(softwareName.Length > 150|| version.Length >100|| manufacturer.Length>100){
-                MessageBox.Show(
-                    "Software details exceed the permitted length.",
-                    "Validation Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
-                return;
-            }
-            if (softwareName.Equals("Unknown", StringComparison.OrdinalIgnoreCase)|| version.Equals("Unknown", StringComparison.OrdinalIgnoreCase)|| manufacturer.Equals("Unknown", StringComparison.OrdinalIgnoreCase)){
-                MessageBox.Show(
-                    "Please enter valid software details",
-                    "Validation Error",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Warning
-                );
+            if(errors.Count > 0){
                 return;
             }
             Software updatedSoftware = new Software{

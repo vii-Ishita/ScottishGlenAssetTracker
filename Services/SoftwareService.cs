@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ScottishGlenApp.Data;
 using ScottishGlenApp.Models;
+using ScottishGlenApp.Validation;
 namespace ScottishGlenApp.Services;
 public class SoftwareService : ISoftwareService{
     private readonly ScottishGlenDbContext _dbContext;
@@ -8,6 +9,17 @@ public class SoftwareService : ISoftwareService{
     public SoftwareService(ScottishGlenDbContext dbContext, IAccessPolicy accessPolicy){
         _dbContext = dbContext;
         _accessPolicy = accessPolicy;
+    }
+    private void ValidateSoftware(Software software){
+        ArgumentNullException.ThrowIfNull(software);
+        var errors = SoftwareValidator.Validate(
+            software.softwareName,
+            software.version,
+            software.manufacturer
+        );
+        if(errors.Count > 0){
+            throw new ArgumentException(string.Join(Environment.NewLine, errors.Values));
+        }
     }
     private IQueryable<Software> GetAccessibleSoftware(){
         var query = _dbContext.SoftwareAssets.AsNoTracking();
@@ -20,6 +32,7 @@ public class SoftwareService : ISoftwareService{
     }
     public void AddSoftware(Software software){
         _accessPolicy.RequireITAdmin();
+        ValidateSoftware(software);
         try {
             _dbContext.SoftwareAssets.Add(software);
             _dbContext.SaveChanges();
@@ -40,6 +53,7 @@ public class SoftwareService : ISoftwareService{
     }
     public void UpdateSoftware(Software software){
         _accessPolicy.RequireITAdmin();
+        ValidateSoftware(software);
         var existingSoftware = _dbContext.SoftwareAssets
             .FirstOrDefault(s =>s.softwareID == software.softwareID);
         if (existingSoftware == null){
