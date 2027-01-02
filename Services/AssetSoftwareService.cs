@@ -40,9 +40,7 @@ public class AssetSoftwareService : IAssetSoftwareService{
         throw new ArgumentException("The selected software no longer exists.");
     }
     if(LinkExists(assetID, softwareID)){
-        throw new InvalidOperationException(
-            "This software is already linked to the selected hardware."
-        );
+        throw new DuplicateLinkException();
     }
     AssetSoftware newLink = new AssetSoftware{
         assetID = assetID,

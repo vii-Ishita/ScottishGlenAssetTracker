@@ -8,10 +8,12 @@ public class AddSoftwareForm : Form
 {
     private readonly ISoftwareService _softwareService;
     private readonly ISoftwareInfoProvider _softwareInfoProvider;
-    public AddSoftwareForm(ISoftwareService softwareService, ISoftwareInfoProvider softwareInfoProvider)
+    private readonly IAppLogger _logger;
+    public AddSoftwareForm(ISoftwareService softwareService, ISoftwareInfoProvider softwareInfoProvider, IAppLogger logger)
     {
         _softwareService = softwareService;
         _softwareInfoProvider = softwareInfoProvider;
+        _logger = logger;
         Text = "ScottishGlen - Add Software";
         Size = new Size(750, 450);
         StartPosition = FormStartPosition.CenterScreen;
@@ -113,7 +115,8 @@ public class AddSoftwareForm : Form
             );
             this.Close();
          }
-         catch (DbUpdateException){
+         catch (DbUpdateException ex){
+            _logger.LogError("AddSoftware", ex);
             MessageBox.Show(
                 "Unable to save the software. Please check your details and try again",
                 "Save Failed",
@@ -121,8 +124,8 @@ public class AddSoftwareForm : Form
                 MessageBoxIcon.Error
             );
          }
-         catch(ArgumentException ex){
-            MessageBox.Show(ex.Message, "Validation failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+         catch(ArgumentException){
+            MessageBox.Show("Please enter valid software details", "Validation failed", MessageBoxButtons.OK, MessageBoxIcon.Warning);
          }catch(UnauthorizedAccessException){
             MessageBox.Show("You do not have permission to perform this action", "Access Denied",
             MessageBoxButtons.OK,

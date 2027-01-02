@@ -11,10 +11,12 @@ public class LinkSoftwareForm : Form{
     private readonly IAssetService _assetService;
     private readonly ISoftwareService _softwareService;
     private readonly IAssetSoftwareService _assetSoftwareService;
-    public LinkSoftwareForm(IAssetService assetService, ISoftwareService softwareService,IAssetSoftwareService AssetSoftwareService)
+    private readonly IAppLogger _logger;
+    public LinkSoftwareForm(IAssetService assetService, ISoftwareService softwareService,IAssetSoftwareService AssetSoftwareService, IAppLogger logger)
     {
         _assetService = assetService;
-                _softwareService = softwareService;
+        _softwareService = softwareService;
+        _logger = logger;
         _assetSoftwareService = AssetSoftwareService;
         Text = "ScottishGlen - Link Software";
         ClientSize = new Size(750, 350);
@@ -129,12 +131,13 @@ public class LinkSoftwareForm : Form{
                 );
                 Close();
             }
-            catch (InvalidOperationException){
+            catch (DuplicateLinkException){
                errorProvider.SetError(
                 softwareDropdown, "This software is already linked to the selected hardware."
                 );
             }
-            catch (DbUpdateException){
+            catch (DbUpdateException ex){
+                _logger.LogError("CreateSoftwareLink", ex);
                 MessageBox.Show(
                     "Unable to save the software link. Please refresh and try again.",
                     "Database Error",
@@ -142,8 +145,8 @@ public class LinkSoftwareForm : Form{
                     MessageBoxIcon.Error
                 );
             }
-            catch(ArgumentException ex){
-                MessageBox.Show(ex.Message,
+            catch(ArgumentException){
+                MessageBox.Show("Please check the updated asset details and selected employee.",
                 "Validation Failed",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);

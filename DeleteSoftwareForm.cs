@@ -7,9 +7,11 @@ namespace ScottishGlenApp;
 
 public class DeleteSoftwareForm : Form{
     private readonly ISoftwareService _softwareService;
-    public DeleteSoftwareForm(ISoftwareService softwareService)
+    private readonly IAppLogger _logger;
+    public DeleteSoftwareForm(ISoftwareService softwareService, IAppLogger logger)
     {
         _softwareService = softwareService;
+        _logger = logger;
         Text = "ScottishGlen - Delete Software";
         ClientSize = new Size(750, 300);
         StartPosition = FormStartPosition.CenterScreen;
@@ -99,7 +101,8 @@ public class DeleteSoftwareForm : Form{
                 DialogResult =DialogResult.OK;
                 Close();
             }
-            catch (DbUpdateException){
+            catch (DbUpdateException ex){
+                _logger.LogError("DeleteSoftware", ex);
                 MessageBox.Show(
                     "Unable to delete software. Please try again or contact your IT administrator. ",
                     "Deletion Failed",
@@ -108,7 +111,8 @@ public class DeleteSoftwareForm : Form{
 
                 );
             }
-            catch (InvalidOperationException){
+            catch (InvalidOperationException ex){
+                _logger.LogError("DeleteSoftware", ex);
                 MessageBox.Show(
                     "The selected software could not be deleted. Please refresh and try again.",
                     "Deletion Failed",

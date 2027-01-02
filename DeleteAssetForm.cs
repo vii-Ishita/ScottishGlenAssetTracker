@@ -7,9 +7,11 @@ using ScottishGlenApp;
 
 public class DeleteAssetForm : Form{
     private readonly IAssetService _assetService;
-    public DeleteAssetForm(IAssetService assetService)
+    private readonly IAppLogger _logger;
+    public DeleteAssetForm(IAssetService assetService, IAppLogger logger)
     {
         _assetService = assetService;
+        _logger = logger;
         Text = "ScottishGlen - Delete Asset";
         Size = new Size(900, 700);
         StartPosition = FormStartPosition.CenterScreen;
@@ -92,7 +94,8 @@ public class DeleteAssetForm : Form{
                 DialogResult =DialogResult.OK;
                 Close();
             }
-            catch (DbUpdateException){
+            catch (DbUpdateException ex){
+                _logger.LogError("DeleteAsset", ex);
                 MessageBox.Show(
                     "Unable to delete asset. Please try again or contact your IT administrator.",
                     "Deletion Failed",
@@ -101,7 +104,8 @@ public class DeleteAssetForm : Form{
 
                 );
             }
-            catch (InvalidOperationException){
+            catch (InvalidOperationException ex){
+                _logger.LogError("DeleteAsset", ex);
                 MessageBox.Show(
                     "The selected asset could not be deleted. Please refresh and try again.",
                     "Deletion Failed",

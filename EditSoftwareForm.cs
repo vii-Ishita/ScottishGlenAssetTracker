@@ -9,9 +9,11 @@ namespace ScottishGlenApp;
 
 public class EditSoftwareForm : Form{
     private readonly ISoftwareService _softwareService;
-    public EditSoftwareForm(ISoftwareService softwareService)
+    private readonly IAppLogger _logger;
+    public EditSoftwareForm(ISoftwareService softwareService, IAppLogger logger)
     {
         _softwareService = softwareService;
+        _logger = logger;
         Text = "ScottishGlen - Edit Software";
         ClientSize = new Size(750, 500);
         StartPosition = FormStartPosition.CenterScreen;
@@ -169,7 +171,8 @@ public class EditSoftwareForm : Form{
                 MessageBoxIcon.Information);
                 this.Close();
             }
-            catch(DbUpdateException){
+            catch(DbUpdateException ex){
+                _logger.LogError("UpdateSoftware", ex);
                 MessageBox.Show(
                     "Unable to update software. Please check your deatils and try again.",
                     "Update Failed",
@@ -178,7 +181,8 @@ public class EditSoftwareForm : Form{
                 );
 
             }
-            catch (InvalidOperationException){
+            catch (InvalidOperationException ex){
+                _logger.LogError("UpdateSoftware", ex);
                 MessageBox.Show(
                     "The selected software could not be updated. Please refresh and try again.",
                     "Update Failed",

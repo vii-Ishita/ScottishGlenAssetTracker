@@ -9,11 +9,13 @@ public class SoftwareManagementForm : Form{
     private readonly IAssetService _assetService;
     private readonly IAssetSoftwareService _assetSoftwareService;
     private readonly IAccessPolicy _accessPolicy;
-    public SoftwareManagementForm(ISoftwareService softwareService, IAssetService assetService, IAssetSoftwareService assetSoftwareService, IAccessPolicy accessPolicy){
+    private readonly IAppLogger _logger;
+    public SoftwareManagementForm(ISoftwareService softwareService, IAssetService assetService, IAssetSoftwareService assetSoftwareService, IAccessPolicy accessPolicy, IAppLogger logger){
         _softwareService = softwareService;
         _assetService = assetService;
         _assetSoftwareService = assetSoftwareService;
         _accessPolicy = accessPolicy;
+        _logger = logger;
         bool isITAdmin = _accessPolicy.IsITAdmin;
         Text = isITAdmin ?"ScottishGlen - Software Management":"ScottishGlen - My Software";
         Size = isITAdmin ?new Size(1200, 850) : new Size(1200, 400);
@@ -48,7 +50,7 @@ public class SoftwareManagementForm : Form{
             50, 130,
             (sender, e) =>{
                 using var form = new AddSoftwareForm(
-                    _softwareService, new SoftwareInfoProvider());
+                    _softwareService, new SoftwareInfoProvider(),_logger);
                 form.ShowDialog();
             });
         CreateNavigationCard(
@@ -64,7 +66,7 @@ public class SoftwareManagementForm : Form{
             "Update existing software information",
             50, 350,
             (sender, e) =>{
-                using var form = new EditSoftwareForm(_softwareService);
+                using var form = new EditSoftwareForm(_softwareService, _logger);
                 form.ShowDialog();
             });
         CreateNavigationCard(
@@ -72,7 +74,7 @@ public class SoftwareManagementForm : Form{
             "Remove an existing software record",
             600, 350,
             (sender, e) =>{
-                using var form = new DeleteSoftwareForm(_softwareService);
+                using var form = new DeleteSoftwareForm(_softwareService, _logger);
                 form.ShowDialog();
             });
         CreateNavigationCard(
@@ -80,7 +82,7 @@ public class SoftwareManagementForm : Form{
             "Associate software with an existing hardware asset",
             50, 570,
             (sender, e) =>{
-                using var form = new LinkSoftwareForm( _assetService, _softwareService,_assetSoftwareService);
+                using var form = new LinkSoftwareForm( _assetService, _softwareService,_assetSoftwareService, _logger);
                 form.ShowDialog();
             });
          CreateNavigationCard(

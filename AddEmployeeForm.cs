@@ -13,11 +13,13 @@ public partial class AddEmployeeForm : Form
 {
     private readonly ScottishGlenDbContext _dbContext;
     private readonly IAccessPolicy _accessPolicy;
-    public AddEmployeeForm(ScottishGlenDbContext dbContext, IAccessPolicy accessPolicy)
+    private readonly IAppLogger _logger;
+    public AddEmployeeForm(ScottishGlenDbContext dbContext, IAccessPolicy accessPolicy, IAppLogger logger)
     {
 
         _dbContext = dbContext;
         _accessPolicy = accessPolicy;
+        _logger = logger;
         _accessPolicy.RequireITAdmin();
         Text = "ScottishGlen - Add Employee";
         Size = new Size(750, 700);
@@ -157,7 +159,7 @@ public partial class AddEmployeeForm : Form
             catch (Exception ex){
                 _dbContext.Entry(employee).State = EntityState.Detached;
                 MessageBox.Show(
-                    "Unable to save employee: " + ex.Message,
+                    "Unable to save employee.Please try again or contact IT support. ",
                     "Database Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error

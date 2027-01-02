@@ -10,10 +10,12 @@ using System.Linq;
 public class DeleteEmployeeForm : Form{
     private readonly ScottishGlenDbContext _dbContext;
     private readonly IAccessPolicy _accessPolicy;
-    public DeleteEmployeeForm(ScottishGlenDbContext dbContext, IAccessPolicy accessPolicy)
+    private readonly IAppLogger _logger;
+    public DeleteEmployeeForm(ScottishGlenDbContext dbContext, IAccessPolicy accessPolicy, IAppLogger logger)
     {
         _dbContext = dbContext;
         _accessPolicy = accessPolicy;
+        _logger = logger;
         _accessPolicy.RequireITAdmin();
         Text = "ScottishGlen - Delete Employee";
         Size = new Size(900, 700);
@@ -132,7 +134,7 @@ public class DeleteEmployeeForm : Form{
             }
             catch (Exception ex){
                 MessageBox.Show(
-                    "Unable to delete employee: " + ex.Message,
+                    "Unable to delete employee. Please try again or contact IT support",
                     "Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error

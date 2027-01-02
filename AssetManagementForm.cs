@@ -7,9 +7,11 @@ using ScottishGlenApp;
 public class AssetManagementForm : Form{
     private readonly IAssetService _assetService;
     private readonly IAccessPolicy _accessPolicy;
-    public AssetManagementForm(IAssetService assetService, IAccessPolicy accessPolicy){
+    private readonly IAppLogger _logger;
+    public AssetManagementForm(IAssetService assetService, IAccessPolicy accessPolicy, IAppLogger logger){
         _assetService = assetService;
         _accessPolicy =accessPolicy;
+        _logger = logger;
         _accessPolicy.RequireITAdmin();
         Text = "ScottishGlen - Asset Management";
         Size = new Size(1200, 750);
@@ -45,7 +47,7 @@ public class AssetManagementForm : Form{
         addAssetCard.Controls.Add(addAssetDescription);
         EventHandler openAddAsset = (sender, e) =>
         {
-            using (AddAssetForm addAssetForm = new AddAssetForm(_assetService, new HardwareInfoProvider())){
+            using (AddAssetForm addAssetForm = new AddAssetForm(_assetService, new HardwareInfoProvider(), _logger)){
                 addAssetForm.ShowDialog();
             }
         };
@@ -105,7 +107,7 @@ public class AssetManagementForm : Form{
         editAssetCard.Controls.Add(editAssetDescription);
         EventHandler openEditAsset = (sender, e)=>
         {
-            using (EditAssetForm editAssetForm = new EditAssetForm(_assetService)){
+            using (EditAssetForm editAssetForm = new EditAssetForm(_assetService, _logger)){
                 editAssetForm.ShowDialog();
             }
         };
@@ -135,7 +137,7 @@ public class AssetManagementForm : Form{
         deleteAssetCard.Controls.Add(deleteAssetDescription);
         EventHandler openDeleteAsset = (sender, e)=>
         {
-            using (DeleteAssetForm deleteAssetForm = new DeleteAssetForm(_assetService)){
+            using (DeleteAssetForm deleteAssetForm = new DeleteAssetForm(_assetService, _logger)){
                 deleteAssetForm.ShowDialog();
             }
         };

@@ -8,11 +8,13 @@ public partial class AddAssetForm : Form
 {
     private readonly IAssetService _assetService;
     private readonly IHardwareInfoProvider _hardwareInfoProvider;
-    public AddAssetForm(IAssetService assetService, IHardwareInfoProvider hardwareInfoProvider)
+    private readonly IAppLogger _logger;
+    public AddAssetForm(IAssetService assetService, IHardwareInfoProvider hardwareInfoProvider, IAppLogger logger)
     {
         InitializeComponent();
         _assetService = assetService;
         _hardwareInfoProvider = hardwareInfoProvider;
+        _logger = logger;
         Text = "ScottishGlen - Add Asset";
         Size = new Size(750, 700);
         StartPosition = FormStartPosition.CenterScreen;
@@ -181,7 +183,8 @@ public partial class AddAssetForm : Form
                 _assetService.AddAsset(newAsset);
                 MessageBox.Show($"Asset saved successfully! Asset ID: {newAsset.assetID}");
                 this.Close();
-            } catch (DbUpdateException){
+            } catch (DbUpdateException ex){
+                _logger.LogError("AddAsset", ex);
                 MessageBox.Show(
                     "Unable to save the asset. Please check your details and try again.",
                     "Save Failed",
@@ -189,8 +192,8 @@ public partial class AddAssetForm : Form
                     MessageBoxIcon.Error
                 );
             }
-             catch(ArgumentException ex){
-                MessageBox.Show(ex.Message,
+             catch(ArgumentException){
+                MessageBox.Show("Please check the asset details and selected employee.",
                 "Validation Failed",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);

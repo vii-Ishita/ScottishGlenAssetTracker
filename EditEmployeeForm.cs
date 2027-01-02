@@ -15,10 +15,12 @@ namespace ScottishGlenApp
     {
         private readonly ScottishGlenDbContext _dbContext;
         private readonly IAccessPolicy _accessPolicy;
-        public EditEmployeeForm(ScottishGlenDbContext dbContext, IAccessPolicy accessPolicy)
+        private readonly IAppLogger _logger;
+        public EditEmployeeForm(ScottishGlenDbContext dbContext, IAccessPolicy accessPolicy, IAppLogger logger)
        {
         _dbContext = dbContext;
         _accessPolicy = accessPolicy;
+        _logger = logger;
         _accessPolicy.RequireITAdmin();
         Text = "ScottishGlen - Edit Employee Information";
         Size = new Size(900, 700);
@@ -220,7 +222,7 @@ namespace ScottishGlenApp
             }
             catch (Exception ex){
                 MessageBox.Show(
-                    "Unable to update employee: " + ex.Message,
+                    "Unable to update employee.Please try again or contact IT support. ",
                     "Database Error",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error

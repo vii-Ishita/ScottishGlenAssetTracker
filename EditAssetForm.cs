@@ -8,9 +8,11 @@ using ScottishGlenApp;
 
 public class EditAssetForm : Form{
     private readonly IAssetService _assetService;
-    public EditAssetForm(IAssetService assetService)
+    private readonly IAppLogger _logger;
+    public EditAssetForm(IAssetService assetService, IAppLogger logger)
     {
         _assetService = assetService;
+        _logger = logger;
         Text = "ScottishGlen - Edit Asset";
         Size = new Size(900, 700);
         AutoScroll = true;
@@ -257,7 +259,8 @@ public class EditAssetForm : Form{
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (DbUpdateException){
+            catch (DbUpdateException ex){
+                _logger.LogError("UpdateAsset", ex);
                 MessageBox.Show(
                     "Unable to update asset.Please check your details and try again. ",
                     "Update Failed",
@@ -265,7 +268,8 @@ public class EditAssetForm : Form{
                     MessageBoxIcon.Error
 
                 );
-            } catch(InvalidOperationException){
+            } catch(InvalidOperationException ex){
+                _logger.LogError("UpdateAsset", ex);
                 MessageBox.Show(
                     "The asset could not be updated. Please refresh and try again.",
                     "Update Failed",
@@ -273,8 +277,8 @@ public class EditAssetForm : Form{
                     MessageBoxIcon.Warning
                 );
             }
-            catch(ArgumentException ex){
-                MessageBox.Show(ex.Message,
+            catch(ArgumentException){
+                MessageBox.Show("Please check the updatedasset details and seected employee",
                 "Validation Failed",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Warning);

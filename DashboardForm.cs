@@ -8,7 +8,9 @@ public partial class DashboardForm: Form{
     private readonly ISoftwareService _softwareService;
     private readonly IAssetSoftwareService _assetSoftwareService;
     private readonly IAccessPolicy _accessPolicy;
-    public DashboardForm(ScottishGlenDbContext dbContext, IAssetService assetService, ISoftwareService softwareService, IAssetSoftwareService assetSoftwareService, SessionContext sessionContext, IAccessPolicy accessPolicy){
+    private readonly IAppLogger _logger;
+    public DashboardForm(ScottishGlenDbContext dbContext, IAssetService assetService, ISoftwareService softwareService, IAssetSoftwareService assetSoftwareService, SessionContext sessionContext, IAccessPolicy accessPolicy, IAppLogger logger){
+        _logger = logger;
         _dbContext = dbContext;
         _assetService = assetService;
         _softwareService = softwareService;
@@ -102,7 +104,7 @@ public partial class DashboardForm: Form{
         softwareButton.Font = new Font("Segoe UI", 11);
         softwareButton.Cursor = Cursors.Hand;
         softwareButton.Click +=(sender,e) =>{
-            using var form = new SoftwareManagementForm(_softwareService, _assetService, _assetSoftwareService, _accessPolicy);
+            using var form = new SoftwareManagementForm(_softwareService, _assetService, _assetSoftwareService, _accessPolicy, _logger);
             form.ShowDialog();
         };
         sidebarPanel.Controls.Add(softwareButton);
@@ -117,7 +119,7 @@ public partial class DashboardForm: Form{
         EmployeeButton.Font = new Font("Segoe UI", 11);
         EmployeeButton.Click += (sender, e) =>{
             _accessPolicy.RequireITAdmin();
-              using var form = new EmployeeManagementForm(_dbContext, _accessPolicy);
+              using var form = new EmployeeManagementForm(_dbContext, _accessPolicy, _logger);
               form.ShowDialog();
         };
         sidebarPanel.Controls.Add(EmployeeButton);
@@ -337,7 +339,7 @@ public partial class DashboardForm: Form{
          AssetButton.Click += (sender, e)=>
         {
             if(_accessPolicy.IsITAdmin){
-                using var form = new AssetManagementForm(_assetService, _accessPolicy);
+                using var form = new AssetManagementForm(_assetService, _accessPolicy, _logger);
                 form.ShowDialog();
             }else{using var form = new AssetsForm(_assetService, _accessPolicy);
                 form.ShowDialog();}
@@ -345,7 +347,7 @@ public partial class DashboardForm: Form{
         addNewAssetButton.Click += (sender, e) =>
         {
             _accessPolicy.RequireITAdmin();
-            using var addAssetForm = new AddAssetForm(_assetService, new HardwareInfoProvider());
+            using var addAssetForm = new AddAssetForm(_assetService, new HardwareInfoProvider(), _logger);
             addAssetForm.ShowDialog();
             totalAssetsNumber.Text = _assetService
                 .GetTotalAssetCount().ToString();
